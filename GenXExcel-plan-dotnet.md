@@ -34,8 +34,8 @@ Para no tratar las 8 iteraciones como igual de comprometidas:
 | Aspecto | Decisión | Por qué |
 |---|---|---|
 | Lenguaje/runtime | .NET 8 (LTS), C# | LTS hasta nov-2026; ecosistema maduro para codegen (Roslyn) |
-| UI de la app generada | **Avalonia UI** (XAML + MVVM, `CommunityToolkit.Mvvm`) | Multiplataforma, look moderno, sin las limitaciones de MAUI en escritorio |
-| UI del Studio | Avalonia UI | Misma tecnología: coherencia y reuso de componentes |
+| UI de la app generada | **Avalonia UI** (XAML + MVVM, `CommunityToolkit.Mvvm`) + **Material.Avalonia** (tema Material Design) | Multiplataforma, look moderno, sin las limitaciones de MAUI en escritorio. El tema Fluent por defecto quedaba pobre visualmente (sin elevación, tipografía plana); Material.Avalonia restylea los controles estándar (Button, TextBox, DataGrid, etc.) sin tener que armar templates de control a mano |
+| UI del Studio | Avalonia UI + Material.Avalonia (mismo tema que la app generada) | Misma tecnología: coherencia y reuso de componentes |
 | Arquitectura del proyecto generado | Clean Architecture: `Domain` / `Application` / `Infrastructure` / `Presentation` | Legible para el desarrollador que herede el código |
 | Persistencia (app generada) | SQLite local, **Dapper + ADO.NET** (`Microsoft.Data.Sqlite`) | El schema se conoce recién al generar; EF Core no aporta con schema dinámico |
 | Persistencia (`.gxproj` del Studio) | **EF Core + SQLite** | El schema del Studio sí es fijo y conocido en compilación. Se incorpora recién cuando el Studio necesite persistir (Iteración 1, no 0) |

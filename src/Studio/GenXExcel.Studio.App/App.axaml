@@ -2,14 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="GenXExcel.Studio.App.App"
              xmlns:local="using:GenXExcel.Studio.App"
+             xmlns:themes="using:Material.Styles.Themes"
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>
-  
+
     <Application.Styles>
-        <FluentTheme />
+        <themes:MaterialTheme BaseTheme="Light" PrimaryColor="Indigo" SecondaryColor="Amber" />
+        <StyleInclude Source="avares://Material.Avalonia.DataGrid/MaterialDataGridStyles.axaml" />
     </Application.Styles>
 </Application>

@@ -1,8 +1,10 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="GeneratedApp.App"
+             xmlns:themes="using:Material.Styles.Themes"
              RequestedThemeVariant="Default">
     <Application.Styles>
-        <FluentTheme />
+        <themes:MaterialTheme BaseTheme="Light" PrimaryColor="Indigo" SecondaryColor="Amber" />
+        <StyleInclude Source="avares://Material.Avalonia.DataGrid/MaterialDataGridStyles.axaml" />
     </Application.Styles>
 </Application>

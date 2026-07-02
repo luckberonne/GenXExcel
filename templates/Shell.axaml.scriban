@@ -3,13 +3,15 @@
         x:Class="GeneratedApp.Presentation.MainWindow"
         Title="{{appName}}"
         Width="1100" Height="700">
-    <Grid ColumnDefinitions="200,*">
-        <StackPanel Grid.Column="0" Spacing="4" Margin="8">
+    <Grid ColumnDefinitions="220,*">
+        <Border Grid.Column="0" Margin="8" Padding="8">
+            <StackPanel Spacing="4">
 {{for table in tables}}
-            <Button Content="{{table.ClassName}}" Command="{Binding NavigateTo{{table.ClassName}}Command}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                <Button Classes="Flat" Content="{{table.ClassName}}" Command="{Binding NavigateTo{{table.ClassName}}Command}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
 {{end}}
-        </StackPanel>
+            </StackPanel>
+        </Border>
         <ContentControl Grid.Column="1" Content="{Binding CurrentView}" Margin="8" />
     </Grid>
 </Window>
