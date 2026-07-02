@@ -1,0 +1,28 @@
+using Microsoft.Data.Sqlite;
+
+namespace GeneratedApp.Infrastructure;
+
+public static class Database
+{
+    public const string ConnectionString = "Data Source=app.db";
+
+    public static void EnsureCreated()
+    {
+        using var connection = new SqliteConnection(ConnectionString);
+        connection.Open();
+
+        using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;";
+            pragma.ExecuteNonQuery();
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+            CREATE TABLE IF NOT EXISTS {{table.TableName}} (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT{{for col in table.Columns}},
+                {{col.ColumnName}} {{col.SqliteType}}{{end}}
+            );";
+        command.ExecuteNonQuery();
+    }
+}

@@ -1,0 +1,59 @@
+using System.Reflection;
+using Scriban;
+
+namespace GenXExcel.Studio.Generation;
+
+/// <summary>
+/// Renderiza un <see cref="GeneratedTable"/> a los archivos de texto de un proyecto
+/// Avalonia/Dapper/SQLite completo, en memoria (ruta relativa -> contenido).
+/// No escribe a disco ni compila: eso lo hacen el gate de Roslyn y el build real.
+/// </summary>
+public static class ProjectGenerator
+{
+    public static IReadOnlyDictionary<string, string> Render(GeneratedTable table)
+    {
+        var model = new { table };
+
+        var files = new Dictionary<string, string>
+        {
+            [$"Domain/{table.ClassName}.cs"] = RenderTemplate("Entity.scriban", model),
+            ["Infrastructure/Database.cs"] = RenderTemplate("Database.scriban", model),
+            [$"Infrastructure/{table.ClassName}Repository.cs"] = RenderTemplate("Repository.scriban", model),
+            ["Presentation/MainWindowViewModel.cs"] = RenderTemplate("ViewModel.scriban", model),
+            ["Presentation/MainWindow.axaml"] = RenderTemplate("View.axaml.scriban", model),
+
+            ["GeneratedApp.csproj"] = ReadStatic("static.GeneratedApp.csproj"),
+            ["Program.cs"] = ReadStatic("static.Program.cs"),
+            ["App.axaml"] = ReadStatic("static.App.axaml"),
+            ["App.axaml.cs"] = ReadStatic("static.App.axaml.cs"),
+            ["Presentation/MainWindow.axaml.cs"] = ReadStatic("static.MainWindow.axaml.cs"),
+        };
+
+        return files;
+    }
+
+    private static string RenderTemplate(string logicalName, object model)
+    {
+        var source = ReadStatic(logicalName);
+        var template = Template.Parse(source, logicalName);
+        if (template.HasErrors)
+            throw new InvalidOperationException(
+                $"La plantilla '{logicalName}' tiene errores de sintaxis: " +
+                string.Join("; ", template.Messages));
+
+        // renamer identidad: las plantillas usan los mismos nombres PascalCase que las
+        // propiedades C# de GeneratedTable/GeneratedColumn, sin conversión a snake_case.
+        return template.Render(model, member => member.Name);
+    }
+
+    private static string ReadStatic(string logicalName)
+    {
+        var assembly = typeof(ProjectGenerator).Assembly;
+        using var stream = assembly.GetManifestResourceStream(logicalName)
+            ?? throw new InvalidOperationException(
+                $"No se encontró el recurso embebido '{logicalName}'. " +
+                "Verificá el EmbeddedResource en el .csproj de Generation.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+}

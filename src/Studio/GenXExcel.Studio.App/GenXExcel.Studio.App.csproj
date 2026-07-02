@@ -23,4 +23,13 @@
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.1" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GenXExcel.Studio.Import\GenXExcel.Studio.Import.csproj" />
+    <ProjectReference Include="..\GenXExcel.Studio.Generation\GenXExcel.Studio.Generation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GenXExcel.Studio.App.Tests" />
+  </ItemGroup>
 </Project>

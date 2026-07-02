@@ -1,0 +1,84 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GeneratedApp.Domain;
+using GeneratedApp.Infrastructure;
+
+namespace GeneratedApp.Presentation;
+
+public sealed partial class MainWindowViewModel : ObservableObject
+{
+    private readonly {{table.ClassName}}Repository _repository = new();
+
+    public ObservableCollection<{{table.ClassName}}> Items { get; } = new();
+
+    [ObservableProperty]
+    private {{table.ClassName}}? _selectedItem;
+{{for col in table.Columns}}
+    [ObservableProperty]
+    private {{col.ClrType}}{{if col.ClrType == "string"}}?{{end}} _draft{{col.PropertyName}}{{if col.ClrType == "string"}} = ""{{end}};
+{{end}}
+    public MainWindowViewModel()
+    {
+        Database.EnsureCreated();
+        Reload();
+    }
+
+    private void Reload()
+    {
+        Items.Clear();
+        foreach (var item in _repository.GetAll())
+            Items.Add(item);
+    }
+
+    partial void OnSelectedItemChanged({{table.ClassName}}? value)
+    {
+        if (value is null) return;
+{{for col in table.Columns}}
+        Draft{{col.PropertyName}} = value.{{col.PropertyName}};
+{{end}}
+    }
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (SelectedItem is null)
+        {
+            var item = new {{table.ClassName}}
+            {
+{{for col in table.Columns}}
+                {{col.PropertyName}} = Draft{{col.PropertyName}},
+{{end}}
+            };
+            item.Id = _repository.Insert(item);
+        }
+        else
+        {
+{{for col in table.Columns}}
+            SelectedItem.{{col.PropertyName}} = Draft{{col.PropertyName}};
+{{end}}
+            _repository.Update(SelectedItem);
+        }
+
+        Reload();
+        ClearDraft();
+    }
+
+    [RelayCommand]
+    private void Delete()
+    {
+        if (SelectedItem is null) return;
+        _repository.Delete(SelectedItem.Id);
+        Reload();
+        ClearDraft();
+    }
+
+    [RelayCommand]
+    private void ClearDraft()
+    {
+        SelectedItem = null;
+{{for col in table.Columns}}
+        Draft{{col.PropertyName}} = {{if col.ClrType == "string"}}""{{else if col.ClrType == "bool"}}false{{else if col.ClrType == "DateTime"}}DateTime.Today{{else}}0{{end}};
+{{end}}
+    }
+}

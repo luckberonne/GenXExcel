@@ -1,0 +1,9 @@
+namespace GeneratedApp.Domain;
+
+public sealed class {{table.ClassName}}
+{
+    public long Id { get; set; }
+{{for col in table.Columns}}
+    public {{col.ClrType}}{{if col.ClrType == "string"}}?{{end}} {{col.PropertyName}} { get; set; }{{if col.ClrType == "string"}} = "";{{end}}
+{{end}}
+}

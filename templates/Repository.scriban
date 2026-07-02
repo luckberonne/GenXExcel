@@ -1,0 +1,40 @@
+using Dapper;
+using GeneratedApp.Domain;
+using Microsoft.Data.Sqlite;
+
+namespace GeneratedApp.Infrastructure;
+
+public sealed class {{table.ClassName}}Repository
+{
+    public IReadOnlyList<{{table.ClassName}}> GetAll()
+    {
+        using var connection = new SqliteConnection(Database.ConnectionString);
+        return connection.Query<{{table.ClassName}}>("SELECT * FROM {{table.TableName}} ORDER BY Id").ToList();
+    }
+
+    public long Insert({{table.ClassName}} item)
+    {
+        using var connection = new SqliteConnection(Database.ConnectionString);
+        const string sql = @"
+            INSERT INTO {{table.TableName}} ({{for col in table.Columns}}{{col.ColumnName}}{{if !for.last}}, {{end}}{{end}})
+            VALUES ({{for col in table.Columns}}@{{col.PropertyName}}{{if !for.last}}, {{end}}{{end}});
+            SELECT last_insert_rowid();";
+        return connection.ExecuteScalar<long>(sql, item);
+    }
+
+    public void Update({{table.ClassName}} item)
+    {
+        using var connection = new SqliteConnection(Database.ConnectionString);
+        const string sql = @"
+            UPDATE {{table.TableName}} SET
+                {{for col in table.Columns}}{{col.ColumnName}} = @{{col.PropertyName}}{{if !for.last}}, {{end}}{{end}}
+            WHERE Id = @Id;";
+        connection.Execute(sql, item);
+    }
+
+    public void Delete(long id)
+    {
+        using var connection = new SqliteConnection(Database.ConnectionString);
+        connection.Execute("DELETE FROM {{table.TableName}} WHERE Id = @id", new { id });
+    }
+}

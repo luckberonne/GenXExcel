@@ -5,8 +5,13 @@
   </Folder>
   <Folder Name="/src/Studio/">
     <Project Path="src/Studio/GenXExcel.Studio.App/GenXExcel.Studio.App.csproj" />
+    <Project Path="src/Studio/GenXExcel.Studio.Generation/GenXExcel.Studio.Generation.csproj" />
+    <Project Path="src/Studio/GenXExcel.Studio.Import/GenXExcel.Studio.Import.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GenXExcel.Shared.Definition.Tests/GenXExcel.Shared.Definition.Tests.csproj" />
+    <Project Path="tests/GenXExcel.Studio.App.Tests/GenXExcel.Studio.App.Tests.csproj" />
+    <Project Path="tests/GenXExcel.Studio.Generation.Tests/GenXExcel.Studio.Generation.Tests.csproj" />
+    <Project Path="tests/GenXExcel.Studio.Import.Tests/GenXExcel.Studio.Import.Tests.csproj" />
   </Folder>
 </Solution>
