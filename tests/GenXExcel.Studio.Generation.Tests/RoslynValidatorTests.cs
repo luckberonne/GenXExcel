@@ -1,3 +1,4 @@
+using GenXExcel.Shared.Definition;
 using GenXExcel.Studio.Generation;
 using Xunit;
 
@@ -8,17 +9,21 @@ public class RoslynValidatorTests
     [Fact]
     public void ValidateAndFormat_GeneratedProject_HasNoSyntaxErrors()
     {
-        var table = new GeneratedTable(
-            "Cliente",
-            "Clientes",
+        var tableDefs = new List<TableDefinition>
+        {
+            new("Clientes",
             [
-                new GeneratedColumn("Nombre", "Nombre", "string", "TEXT"),
-                new GeneratedColumn("SaldoPendiente", "SaldoPendiente", "double", "REAL"),
-                new GeneratedColumn("Activo", "Activo", "bool", "INTEGER"),
-                new GeneratedColumn("FechaAlta", "FechaAlta", "DateTime", "TEXT"),
-            ]);
+                new("Nombre", ColumnType.Text),
+                new("SaldoPendiente", ColumnType.Currency),
+                new("Activo", ColumnType.Boolean),
+                new("FechaAlta", ColumnType.Date),
+            ]),
+            new("Pedidos", [new("ClienteId", ColumnType.Number), new("Total", ColumnType.Currency)]),
+        };
+        var relations = new List<RelationDefinition> { new("Pedidos", "ClienteId", "Clientes") };
+        var tables = GeneratedTable.FromAppDefinition(tableDefs, relations);
 
-        var files = ProjectGenerator.Render(table);
+        var files = ProjectGenerator.Render(tables, "MiApp");
         var (formatted, errors) = RoslynValidator.ValidateAndFormat(files);
 
         Assert.Empty(errors);

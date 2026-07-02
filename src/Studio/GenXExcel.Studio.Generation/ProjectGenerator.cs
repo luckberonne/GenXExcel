@@ -4,29 +4,30 @@ using Scriban;
 namespace GenXExcel.Studio.Generation;
 
 /// <summary>
-/// Renderiza un <see cref="GeneratedTable"/> a los archivos de texto de un proyecto
-/// Avalonia/Dapper/SQLite completo, en memoria (ruta relativa -> contenido).
-/// No escribe a disco ni compila: eso lo hacen el gate de Roslyn y el build real.
+/// Renderiza una lista de <see cref="GeneratedTable"/> (con sus relaciones ya resueltas)
+/// a los archivos de texto de un proyecto Avalonia/Dapper/SQLite completo, en memoria
+/// (ruta relativa -> contenido). No escribe a disco ni compila: eso lo hacen el gate de
+/// Roslyn y el build real.
 /// </summary>
 public static class ProjectGenerator
 {
-    public static IReadOnlyDictionary<string, string> Render(GeneratedTable table)
+    public static IReadOnlyDictionary<string, string> Render(IReadOnlyList<GeneratedTable> tables, string appName)
     {
-        var model = new { table };
+        if (tables.Count == 0)
+            throw new ArgumentException("Un proyecto generado necesita al menos una tabla.", nameof(tables));
 
         var files = new Dictionary<string, string>
         {
-            [$"Domain/{table.ClassName}.cs"] = RenderTemplate("Entity.scriban", model),
-            ["Infrastructure/Database.cs"] = RenderTemplate("Database.scriban", model),
-            [$"Infrastructure/{table.ClassName}Repository.cs"] = RenderTemplate("Repository.scriban", model),
-            ["Presentation/MainWindowViewModel.cs"] = RenderTemplate("ViewModel.scriban", model),
-            ["Presentation/MainWindow.axaml"] = RenderTemplate("View.axaml.scriban", model),
+            ["Infrastructure/Database.cs"] = RenderTemplate("Database.scriban", new { tables }),
+            ["Presentation/MainWindow.axaml"] = RenderTemplate("Shell.axaml.scriban", new { tables, appName }),
+            ["Presentation/ShellViewModel.cs"] = RenderTemplate("ShellViewModel.scriban", new { tables }),
 
             ["GeneratedApp.csproj"] = ReadStatic("static.GeneratedApp.csproj"),
             ["Program.cs"] = ReadStatic("static.Program.cs"),
             ["App.axaml"] = ReadStatic("static.App.axaml"),
             ["App.axaml.cs"] = ReadStatic("static.App.axaml.cs"),
             ["Presentation/MainWindow.axaml.cs"] = ReadStatic("static.MainWindow.axaml.cs"),
+            ["Presentation/ITableViewModel.cs"] = ReadStatic("static.ITableViewModel.cs"),
             ["Infrastructure/BackupService.cs"] = ReadStatic("static.BackupService.cs"),
             ["Infrastructure/AuditService.cs"] = ReadStatic("static.AuditService.cs"),
             ["Presentation/TrashLabelConverter.cs"] = ReadStatic("static.TrashLabelConverter.cs"),
@@ -36,6 +37,16 @@ public static class ProjectGenerator
             ["Presentation/ErrorDialog.axaml"] = ReadStatic("static.ErrorDialog.axaml"),
             ["Presentation/ErrorDialog.axaml.cs"] = ReadStatic("static.ErrorDialog.axaml.cs"),
         };
+
+        foreach (var table in tables)
+        {
+            var model = new { table };
+            files[$"Domain/{table.ClassName}.cs"] = RenderTemplate("Entity.scriban", model);
+            files[$"Infrastructure/{table.ClassName}Repository.cs"] = RenderTemplate("Repository.scriban", model);
+            files[$"Presentation/{table.ClassName}ViewModel.cs"] = RenderTemplate("ViewModel.scriban", model);
+            files[$"Presentation/{table.ClassName}View.axaml"] = RenderTemplate("View.axaml.scriban", model);
+            files[$"Presentation/{table.ClassName}View.axaml.cs"] = RenderTemplate("ViewCodeBehind.scriban", model);
+        }
 
         return files;
     }

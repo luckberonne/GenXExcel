@@ -47,6 +47,17 @@ public sealed class {{table.ClassName}}Repository
 
     public void Delete(long id)
     {
+{{for rel in table.IncomingRelations}}
+        using (var guardConnection = new SqliteConnection(Database.ConnectionString))
+        {
+            var referencingCount = guardConnection.ExecuteScalar<long>(
+                "SELECT COUNT(*) FROM {{rel.FromTableName}} WHERE {{rel.FromColumnName}} = @id AND Deleted = 0",
+                new { id });
+            if (referencingCount > 0)
+                throw new InvalidOperationException(
+                    "No se puede eliminar: hay registros de {{rel.FromClassName}} que todavía lo referencian.");
+        }
+{{end}}
         using var connection = new SqliteConnection(Database.ConnectionString);
         connection.Execute("UPDATE {{table.TableName}} SET Deleted = 1 WHERE Id = @id", new { id });
         AuditService.Log(TableNameForAudit, id, "Baja");

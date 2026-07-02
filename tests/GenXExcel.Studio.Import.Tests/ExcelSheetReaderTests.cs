@@ -75,6 +75,36 @@ public class ExcelSheetReaderTests : IDisposable
         Assert.Equal(3.0, result.Rows[0][1]);
     }
 
+    [Fact]
+    public void ReadAllVisibleSheets_ReturnsEachVisibleSheetSkippingHiddenAndSystem()
+    {
+        using (var workbook = new XLWorkbook())
+        {
+            var clientes = workbook.Worksheets.Add("Clientes");
+            clientes.Cell(1, 1).Value = "Nombre";
+            clientes.Cell(2, 1).Value = "Ana";
+
+            var pedidos = workbook.Worksheets.Add("Pedidos");
+            pedidos.Cell(1, 1).Value = "ClienteId";
+            pedidos.Cell(2, 1).Value = 1;
+
+            var hidden = workbook.Worksheets.Add("Oculta");
+            hidden.Cell(1, 1).Value = "X";
+            hidden.Visibility = XLWorksheetVisibility.Hidden;
+
+            var systemSheet = workbook.Worksheets.Add("_Config");
+            systemSheet.Cell(1, 1).Value = "Y";
+
+            workbook.SaveAs(_tempFile);
+        }
+
+        var result = ExcelSheetReader.ReadAllVisibleSheets(_tempFile);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Clientes", result[0].Name);
+        Assert.Equal("Pedidos", result[1].Name);
+    }
+
     public void Dispose()
     {
         if (File.Exists(_tempFile))

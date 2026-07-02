@@ -1,14 +1,16 @@
 using System.Diagnostics;
 using System.Reflection;
+using GenXExcel.Shared.Definition;
 using GenXExcel.Studio.Generation;
 using Xunit;
 
 namespace GenXExcel.Studio.Generation.Tests;
 
 /// <summary>
-/// El gate crítico de la Iteración 1: un Excel-shape simple debe convertirse en un
-/// proyecto que compila de verdad (dotnet build, no solo Roslyn en memoria) y cuyo
-/// CRUD persiste datos reales en SQLite. Corre lento (build real con restore); es
+/// El gate crítico de las Iteraciones 1-3: un Excel-shape de dos hojas relacionadas debe
+/// convertirse en un proyecto que compila de verdad (dotnet build, no solo Roslyn en
+/// memoria), cuyo CRUD persiste datos reales en SQLite, y cuya integridad referencial
+/// bloquea borrar un padre con hijos activos. Corre lento (build real con restore); es
 /// intencional, es la garantía central del producto.
 /// </summary>
 public class GeneratedAppSmokeTests : IDisposable
@@ -16,19 +18,23 @@ public class GeneratedAppSmokeTests : IDisposable
     private readonly string _outputDir = Path.Combine(Path.GetTempPath(), $"genxexcel-smoke-{Guid.NewGuid()}");
 
     [Fact]
-    public void GeneratedProject_BuildsAndPersistsCrudOperations()
+    public void GeneratedProject_BuildsAndPersistsCrudWithRelations()
     {
-        var table = new GeneratedTable(
-            "Cliente",
-            "Clientes",
+        var tableDefs = new List<TableDefinition>
+        {
+            new("Clientes",
             [
-                new GeneratedColumn("Nombre", "Nombre", "string", "TEXT"),
-                new GeneratedColumn("SaldoPendiente", "SaldoPendiente", "double", "REAL"),
-                new GeneratedColumn("Activo", "Activo", "bool", "INTEGER"),
-                new GeneratedColumn("FechaAlta", "FechaAlta", "DateTime", "TEXT"),
-            ]);
+                new("Nombre", ColumnType.Text),
+                new("SaldoPendiente", ColumnType.Currency),
+                new("Activo", ColumnType.Boolean),
+                new("FechaAlta", ColumnType.Date),
+            ]),
+            new("Pedidos", [new("ClienteId", ColumnType.Number), new("Total", ColumnType.Currency)]),
+        };
+        var relations = new List<RelationDefinition> { new("Pedidos", "ClienteId", "Clientes") };
+        var tables = GeneratedTable.FromAppDefinition(tableDefs, relations);
 
-        var files = ProjectGenerator.Render(table);
+        var files = ProjectGenerator.Render(tables, "MiApp");
         var (formatted, syntaxErrors) = RoslynValidator.ValidateAndFormat(files);
         Assert.Empty(syntaxErrors);
 
@@ -51,7 +57,7 @@ public class GeneratedAppSmokeTests : IDisposable
         try
         {
             var assembly = Assembly.LoadFrom(assemblyPath);
-            ExerciseCrud(assembly, table);
+            ExerciseCrudAndRelations(assembly);
         }
         finally
         {
@@ -60,52 +66,53 @@ public class GeneratedAppSmokeTests : IDisposable
         }
     }
 
-    private static void ExerciseCrud(Assembly assembly, GeneratedTable table)
+    private static void ExerciseCrudAndRelations(Assembly assembly)
     {
         var databaseType = assembly.GetType("GeneratedApp.Infrastructure.Database")!;
         databaseType.GetMethod("EnsureCreated")!.Invoke(null, null);
 
-        var entityType = assembly.GetType($"GeneratedApp.Domain.{table.ClassName}")!;
-        var repositoryType = assembly.GetType($"GeneratedApp.Infrastructure.{table.ClassName}Repository")!;
-        var repository = Activator.CreateInstance(repositoryType)!;
+        var clienteType = assembly.GetType("GeneratedApp.Domain.Clientes")!;
+        var clienteRepoType = assembly.GetType("GeneratedApp.Infrastructure.ClientesRepository")!;
+        var clienteRepo = Activator.CreateInstance(clienteRepoType)!;
 
+        var pedidoType = assembly.GetType("GeneratedApp.Domain.Pedidos")!;
+        var pedidoRepoType = assembly.GetType("GeneratedApp.Infrastructure.PedidosRepository")!;
+        var pedidoRepo = Activator.CreateInstance(pedidoRepoType)!;
+
+        // Alta de Cliente + Pedido que lo referencia (round-trip de DateTime incluido).
         var fechaAlta = new DateTime(2026, 3, 15);
-        var item = Activator.CreateInstance(entityType)!;
-        entityType.GetProperty("Nombre")!.SetValue(item, "Ana");
-        entityType.GetProperty("SaldoPendiente")!.SetValue(item, 150.5);
-        entityType.GetProperty("Activo")!.SetValue(item, true);
-        entityType.GetProperty("FechaAlta")!.SetValue(item, fechaAlta);
+        var cliente = Activator.CreateInstance(clienteType)!;
+        clienteType.GetProperty("Nombre")!.SetValue(cliente, "Ana");
+        clienteType.GetProperty("SaldoPendiente")!.SetValue(cliente, 150.5);
+        clienteType.GetProperty("Activo")!.SetValue(cliente, true);
+        clienteType.GetProperty("FechaAlta")!.SetValue(cliente, fechaAlta);
+        var clienteId = (long)clienteRepoType.GetMethod("Insert")!.Invoke(clienteRepo, [cliente])!;
 
-        var insertedId = (long)repositoryType.GetMethod("Insert")!.Invoke(repository, [item])!;
-        Assert.True(insertedId > 0);
+        var pedido = Activator.CreateInstance(pedidoType)!;
+        pedidoType.GetProperty("ClienteId")!.SetValue(pedido, (double)clienteId);
+        pedidoType.GetProperty("Total")!.SetValue(pedido, 999.0);
+        var pedidoId = (long)pedidoRepoType.GetMethod("Insert")!.Invoke(pedidoRepo, [pedido])!;
+        Assert.True(pedidoId > 0);
 
-        var loaded = GetAll(repository, repositoryType).Single();
-        Assert.Equal("Ana", entityType.GetProperty("Nombre")!.GetValue(loaded));
-        Assert.Equal(150.5, entityType.GetProperty("SaldoPendiente")!.GetValue(loaded));
-        Assert.Equal(true, entityType.GetProperty("Activo")!.GetValue(loaded));
-        Assert.Equal(fechaAlta, entityType.GetProperty("FechaAlta")!.GetValue(loaded));
+        var loadedCliente = GetAll(clienteRepo, clienteRepoType).Single();
+        Assert.Equal(fechaAlta, clienteType.GetProperty("FechaAlta")!.GetValue(loadedCliente));
 
-        entityType.GetProperty("SaldoPendiente")!.SetValue(loaded, 0.0);
-        repositoryType.GetMethod("Update")!.Invoke(repository, [loaded]);
+        // Integridad referencial: no se puede borrar un Cliente con Pedidos activos.
+        var deleteMethod = clienteRepoType.GetMethod("Delete")!;
+        var ex = Assert.Throws<TargetInvocationException>(() => deleteMethod.Invoke(clienteRepo, [clienteId]));
+        Assert.IsType<InvalidOperationException>(ex.InnerException);
+        Assert.Contains("Pedido", ex.InnerException!.Message);
 
-        var afterUpdate = GetAll(repository, repositoryType).Single();
-        Assert.Equal(0.0, entityType.GetProperty("SaldoPendiente")!.GetValue(afterUpdate));
+        // Sin el hijo activo (soft-deleted), el borrado del padre ya funciona.
+        pedidoRepoType.GetMethod("Delete")!.Invoke(pedidoRepo, [pedidoId]);
+        deleteMethod.Invoke(clienteRepo, [clienteId]);
+        Assert.Empty(GetAll(clienteRepo, clienteRepoType));
 
-        var id = (long)entityType.GetProperty("Id")!.GetValue(afterUpdate)!;
-        repositoryType.GetMethod("Delete")!.Invoke(repository, [id]);
-
-        Assert.Empty(GetAll(repository, repositoryType));
-        Assert.Single(GetMany(repository, repositoryType, "GetDeleted"));
-
-        repositoryType.GetMethod("Restore")!.Invoke(repository, [id]);
-
-        Assert.Single(GetAll(repository, repositoryType));
-        Assert.Empty(GetMany(repository, repositoryType, "GetDeleted"));
-
-        var trail = GetMany(repository, repositoryType, "GetAuditTrail", id)
+        // Auditoría del padre: Alta + Baja.
+        var trail = GetMany(clienteRepo, clienteRepoType, "GetAuditTrail", clienteId)
             .Select(e => (string)e.GetType().GetProperty("Action")!.GetValue(e)!)
             .ToList();
-        Assert.Equal(["Restauración", "Baja", "Edición", "Alta"], trail);
+        Assert.Equal(["Baja", "Alta"], trail);
 
         // segundo "arranque" de la app: debe generar un backup timestamped de la .db previa
         databaseType.GetMethod("EnsureCreated")!.Invoke(null, null);

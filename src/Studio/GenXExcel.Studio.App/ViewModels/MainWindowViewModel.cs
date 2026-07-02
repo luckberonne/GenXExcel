@@ -10,6 +10,31 @@ namespace GenXExcel.Studio.App.ViewModels;
 
 public sealed record ColumnPreview(string Name, string Type);
 
+public sealed record TablePreview(string Name, IReadOnlyList<ColumnPreview> Columns);
+
+/// <summary>Una relación propuesta por el detector, pendiente de confirmación manual
+/// del configurador antes de generar (nunca se aplica una relación sin revisar).</summary>
+public sealed partial class RelationProposal : ObservableObject
+{
+    public string FromTable { get; }
+    public string FromColumn { get; }
+    public string ToTable { get; }
+
+    public string Description => $"{FromTable}.{FromColumn} → {ToTable}";
+
+    [ObservableProperty]
+    private bool _isAccepted = true;
+
+    public RelationProposal(RelationDefinition definition)
+    {
+        FromTable = definition.FromTable;
+        FromColumn = definition.FromColumn;
+        ToTable = definition.ToTable;
+    }
+
+    public RelationDefinition ToDefinition() => new(FromTable, FromColumn, ToTable);
+}
+
 public partial class MainWindowViewModel : ViewModelBase
 {
     [ObservableProperty]
@@ -24,9 +49,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private bool _canGenerate;
 
-    public ObservableCollection<ColumnPreview> Columns { get; } = new();
+    public ObservableCollection<TablePreview> Tables { get; } = new();
+    public ObservableCollection<RelationProposal> RelationProposals { get; } = new();
 
-    private TableDefinition? _tableDefinition;
+    private IReadOnlyList<TableDefinition> _tableDefinitions = [];
 
     public void LoadExcel(string filePath)
     {
@@ -35,19 +61,26 @@ public partial class MainWindowViewModel : ViewModelBase
             IsBusy = true;
             ExcelFilePath = filePath;
 
-            var sheet = ExcelSheetReader.ReadFirstVisibleSheet(filePath);
-            _tableDefinition = ColumnTypeInferrer.Infer(sheet);
+            var sheets = ExcelSheetReader.ReadAllVisibleSheets(filePath);
+            var tableDefinitions = sheets.Select(ColumnTypeInferrer.Infer).ToList();
+            _tableDefinitions = tableDefinitions;
 
-            Columns.Clear();
-            foreach (var column in _tableDefinition.Columns)
-                Columns.Add(new ColumnPreview(column.Name, column.Type.ToString()));
+            Tables.Clear();
+            foreach (var table in tableDefinitions)
+                Tables.Add(new TablePreview(
+                    table.Name,
+                    table.Columns.Select(c => new ColumnPreview(c.Name, c.Type.ToString())).ToList()));
 
-            CanGenerate = Columns.Count > 0;
-            StatusMessage = $"Hoja '{_tableDefinition.Name}': {Columns.Count} columnas detectadas.";
+            RelationProposals.Clear();
+            foreach (var relation in RelationDetector.Detect(tableDefinitions))
+                RelationProposals.Add(new RelationProposal(relation));
+
+            CanGenerate = Tables.Count > 0;
+            StatusMessage = $"{Tables.Count} hoja(s) detectada(s), {RelationProposals.Count} relación(es) propuesta(s).";
         }
         catch (Exception ex)
         {
-            _tableDefinition = null;
+            _tableDefinitions = [];
             CanGenerate = false;
             StatusMessage = $"No se pudo leer el Excel: {ex.Message}";
         }
@@ -65,14 +98,20 @@ public partial class MainWindowViewModel : ViewModelBase
     // de carpeta del Studio.App y se rompe si se llama desde otro host (p. ej. tests).
     internal async Task GenerateAsync(string? outputDirectory)
     {
-        if (_tableDefinition is null) return;
+        if (_tableDefinitions.Count == 0) return;
 
         IsBusy = true;
         try
         {
             StatusMessage = "Generando el proyecto...";
-            var table = GeneratedTable.FromTableDefinition(_tableDefinition);
-            var files = ProjectGenerator.Render(table);
+            var confirmedRelations = RelationProposals
+                .Where(r => r.IsAccepted)
+                .Select(r => r.ToDefinition())
+                .ToList();
+            var tables = GeneratedTable.FromAppDefinition(_tableDefinitions, confirmedRelations);
+
+            var appName = ExcelFilePath is null ? "MiApp" : Path.GetFileNameWithoutExtension(ExcelFilePath);
+            var files = ProjectGenerator.Render(tables, appName);
             var (formatted, errors) = RoslynValidator.ValidateAndFormat(files);
             if (errors.Count > 0)
             {
@@ -80,7 +119,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 return;
             }
 
-            var outputDir = outputDirectory ?? ResolveOutputDirectory(table.ClassName);
+            var outputDir = outputDirectory ?? ResolveOutputDirectory(appName);
             ProjectWriter.WriteToDisk(formatted, outputDir);
 
             StatusMessage = "Compilando (dotnet build)...";
@@ -105,11 +144,11 @@ public partial class MainWindowViewModel : ViewModelBase
     // raíz del repo -- válido mientras el Studio corre desde el código fuente (dev/test).
     // Cuando el Studio se empaquete e instale (Iteración 6), esto pasa a ser un directorio
     // de trabajo configurable, no una ruta relativa al repo.
-    private static string ResolveOutputDirectory(string className)
+    private static string ResolveOutputDirectory(string appName)
     {
         var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
             "..", "..", "..", "..", "..", ".."));
-        return Path.Combine(repoRoot, "generated-output", $"{className}-{DateTime.Now:yyyyMMdd-HHmmss}");
+        return Path.Combine(repoRoot, "generated-output", $"{appName}-{DateTime.Now:yyyyMMdd-HHmmss}");
     }
 
     private static async Task RunDotnetBuildAsync(string projectDir)

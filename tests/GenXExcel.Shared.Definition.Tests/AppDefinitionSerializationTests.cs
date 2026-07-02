@@ -19,7 +19,16 @@ public class AppDefinitionSerializationTests
                     new("Nombre", ColumnType.Text),
                     new("SaldoPendiente", ColumnType.Currency),
                     new("FechaAlta", ColumnType.Date),
-                })
+                }),
+                new("Pedidos", new List<ColumnDefinition>
+                {
+                    new("ClienteId", ColumnType.Number),
+                    new("Total", ColumnType.Currency),
+                }),
+            },
+            Relations: new List<RelationDefinition>
+            {
+                new("Pedidos", "ClienteId", "Clientes"),
             });
 
         var json = JsonSerializer.Serialize(original);

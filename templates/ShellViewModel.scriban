@@ -1,0 +1,19 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace GeneratedApp.Presentation;
+
+public sealed partial class ShellViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private object? _currentView;
+
+    public ShellViewModel()
+    {
+        CurrentView = new {{tables[0].ClassName}}View();
+    }
+{{for table in tables}}
+    [RelayCommand]
+    private void NavigateTo{{table.ClassName}}() => CurrentView = new {{table.ClassName}}View();
+{{end}}
+}

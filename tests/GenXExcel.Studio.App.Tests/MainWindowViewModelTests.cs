@@ -5,10 +5,11 @@ using Xunit;
 namespace GenXExcel.Studio.App.Tests;
 
 /// <summary>
-/// Cubre el "flujo mínimo" de la Iteración 1 a nivel de ViewModel: elegir .xlsx (acá,
-/// LoadExcel directo con una fixture real) -> preview de columnas/tipos -> Generar ->
-/// compilar. El picker de archivo (código-behind, requiere una ventana real) queda
-/// fuera: no hay tooling de UI-automation en este entorno todavía.
+/// Cubre el flujo mínimo de la Iteración 3 a nivel de ViewModel: elegir un .xlsx de dos
+/// hojas relacionadas (acá, LoadExcel directo con una fixture real) -> preview de tablas +
+/// relación propuesta -> confirmar -> Generar -> compilar. El picker de archivo
+/// (código-behind, requiere una ventana real) queda fuera: no hay tooling de
+/// UI-automation en este entorno todavía.
 /// </summary>
 public class MainWindowViewModelTests : IDisposable
 {
@@ -16,17 +17,22 @@ public class MainWindowViewModelTests : IDisposable
     private readonly string _outputDir = Path.Combine(Path.GetTempPath(), $"genxexcel-studio-e2e-{Guid.NewGuid()}");
 
     [Fact]
-    public async Task LoadExcelThenGenerate_ProducesBuiltRunnableApp()
+    public async Task LoadExcelThenGenerate_TwoRelatedSheets_ProducesBuiltRunnableApp()
     {
         using (var workbook = new XLWorkbook())
         {
-            var sheet = workbook.Worksheets.Add("Clientes");
-            sheet.Cell(1, 1).Value = "Nombre";
-            sheet.Cell(1, 2).Value = "SaldoPendiente";
-            sheet.Cell(2, 1).Value = "Ana";
-            sheet.Cell(2, 2).Value = 150.5;
-            sheet.Cell(3, 1).Value = "Beto";
-            sheet.Cell(3, 2).Value = 0;
+            var clientes = workbook.Worksheets.Add("Clientes");
+            clientes.Cell(1, 1).Value = "Nombre";
+            clientes.Cell(1, 2).Value = "SaldoPendiente";
+            clientes.Cell(2, 1).Value = "Ana";
+            clientes.Cell(2, 2).Value = 150.5;
+
+            var pedidos = workbook.Worksheets.Add("Pedidos");
+            pedidos.Cell(1, 1).Value = "ClienteId";
+            pedidos.Cell(1, 2).Value = "Total";
+            pedidos.Cell(2, 1).Value = 1;
+            pedidos.Cell(2, 2).Value = 999.0;
+
             workbook.SaveAs(_excelPath);
         }
 
@@ -34,9 +40,15 @@ public class MainWindowViewModelTests : IDisposable
         vm.LoadExcel(_excelPath);
 
         Assert.True(vm.CanGenerate);
-        Assert.Equal(2, vm.Columns.Count);
-        Assert.Contains(vm.Columns, c => c.Name == "Nombre" && c.Type == "Text");
-        Assert.Contains(vm.Columns, c => c.Name == "SaldoPendiente" && c.Type == "Number");
+        Assert.Equal(2, vm.Tables.Count);
+        Assert.Contains(vm.Tables, t => t.Name == "Clientes");
+        Assert.Contains(vm.Tables, t => t.Name == "Pedidos");
+
+        var relation = Assert.Single(vm.RelationProposals);
+        Assert.Equal("Pedidos", relation.FromTable);
+        Assert.Equal("ClienteId", relation.FromColumn);
+        Assert.Equal("Clientes", relation.ToTable);
+        Assert.True(relation.IsAccepted); // confirmación manual: default aceptado, el configurador puede desmarcar
 
         await vm.GenerateAsync(_outputDir);
 

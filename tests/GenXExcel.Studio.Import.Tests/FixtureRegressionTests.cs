@@ -42,6 +42,23 @@ public class FixtureRegressionTests
         AssertColumn(table, "PrecioUnitario", ColumnType.Currency);
     }
 
+    [Fact]
+    public void ClientesPedidos_DetectsRelationAcrossBothSheets()
+    {
+        var sheets = ExcelSheetReader.ReadAllVisibleSheets(Path.Combine(FixturesDir, "ClientesPedidos.xlsx"));
+        var tables = sheets.Select(ColumnTypeInferrer.Infer).ToList();
+
+        Assert.Equal(2, tables.Count);
+        AssertColumn(tables[0], "SaldoPendiente", ColumnType.Currency);
+        AssertColumn(tables[1], "ClienteId", ColumnType.Number);
+
+        var relations = RelationDetector.Detect(tables);
+        var relation = Assert.Single(relations);
+        Assert.Equal("Pedidos", relation.FromTable);
+        Assert.Equal("ClienteId", relation.FromColumn);
+        Assert.Equal("Clientes", relation.ToTable);
+    }
+
     private static void AssertColumn(TableDefinition table, string name, ColumnType expected)
     {
         var column = Assert.Single(table.Columns, c => c.Name == name);

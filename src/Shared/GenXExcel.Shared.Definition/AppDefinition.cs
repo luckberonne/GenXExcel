@@ -14,10 +14,18 @@ public sealed record ColumnDefinition(string Name, ColumnType Type);
 
 public sealed record TableDefinition(string Name, IReadOnlyList<ColumnDefinition> Columns);
 
+/// <summary>
+/// Relación de clave foránea: la columna <see cref="FromColumn"/> de <see cref="FromTable"/>
+/// referencia el Id de <see cref="ToTable"/>. Nombres de hoja/columna originales del Excel,
+/// no sanitizados todavía (eso lo hace la capa de generación).
+/// </summary>
+public sealed record RelationDefinition(string FromTable, string FromColumn, string ToTable);
+
 public sealed record AppDefinition(
     int SchemaVersion,
     string Name,
-    IReadOnlyList<TableDefinition> Tables)
+    IReadOnlyList<TableDefinition> Tables,
+    IReadOnlyList<RelationDefinition> Relations)
 {
     public const int CurrentSchemaVersion = 1;
 }

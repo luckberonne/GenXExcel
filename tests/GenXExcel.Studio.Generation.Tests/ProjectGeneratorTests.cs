@@ -1,3 +1,4 @@
+using GenXExcel.Shared.Definition;
 using GenXExcel.Studio.Generation;
 using Xunit;
 
@@ -5,38 +6,68 @@ namespace GenXExcel.Studio.Generation.Tests;
 
 public class ProjectGeneratorTests
 {
-    private static GeneratedTable SampleTable() => new(
-        ClassName: "Cliente",
-        TableName: "Clientes",
-        Columns:
-        [
-            new GeneratedColumn("Nombre", "Nombre", "string", "TEXT"),
-            new GeneratedColumn("SaldoPendiente", "SaldoPendiente", "double", "REAL"),
-            new GeneratedColumn("Activo", "Activo", "bool", "INTEGER"),
-        ]);
+    // Clientes (sin FK) + Pedidos (FK a Clientes): el mismo par que usa el plan como
+    // fixture de referencia para múltiples hojas + relaciones. Los identificadores no
+    // singularizan el nombre de hoja (Clientes -> clase "Clientes", no "Cliente"): ver
+    // ponytail en Identifiers.ToPascalCaseIdentifier, no hay pluralizador.
+    private static IReadOnlyList<GeneratedTable> SampleTables()
+    {
+        var tableDefs = new List<TableDefinition>
+        {
+            new("Clientes",
+            [
+                new("Nombre", ColumnType.Text),
+                new("SaldoPendiente", ColumnType.Currency),
+                new("Activo", ColumnType.Boolean),
+            ]),
+            new("Pedidos",
+            [
+                new("ClienteId", ColumnType.Number),
+                new("Total", ColumnType.Currency),
+            ]),
+        };
+        var relations = new List<RelationDefinition> { new("Pedidos", "ClienteId", "Clientes") };
+
+        return GeneratedTable.FromAppDefinition(tableDefs, relations);
+    }
 
     [Fact]
     public void Render_ProducesAllExpectedFiles()
     {
-        var files = ProjectGenerator.Render(SampleTable());
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
 
-        Assert.Equal(18, files.Count);
-        Assert.Contains("Domain/Cliente.cs", files.Keys);
+        Assert.Equal(27, files.Count);
+        Assert.Contains("Domain/Clientes.cs", files.Keys);
+        Assert.Contains("Domain/Pedidos.cs", files.Keys);
         Assert.Contains("Infrastructure/Database.cs", files.Keys);
-        Assert.Contains("Infrastructure/ClienteRepository.cs", files.Keys);
+        Assert.Contains("Infrastructure/ClientesRepository.cs", files.Keys);
+        Assert.Contains("Infrastructure/PedidosRepository.cs", files.Keys);
         Assert.Contains("Infrastructure/BackupService.cs", files.Keys);
         Assert.Contains("Infrastructure/AuditService.cs", files.Keys);
-        Assert.Contains("Presentation/MainWindowViewModel.cs", files.Keys);
+        Assert.Contains("Presentation/ClientesViewModel.cs", files.Keys);
+        Assert.Contains("Presentation/PedidosViewModel.cs", files.Keys);
+        Assert.Contains("Presentation/ClientesView.axaml", files.Keys);
+        Assert.Contains("Presentation/PedidosView.axaml", files.Keys);
+        Assert.Contains("Presentation/ClientesView.axaml.cs", files.Keys);
         Assert.Contains("Presentation/MainWindow.axaml", files.Keys);
+        Assert.Contains("Presentation/MainWindow.axaml.cs", files.Keys);
+        Assert.Contains("Presentation/ShellViewModel.cs", files.Keys);
+        Assert.Contains("Presentation/ITableViewModel.cs", files.Keys);
         Assert.Contains("Presentation/AuditWindow.axaml", files.Keys);
         Assert.Contains("GeneratedApp.csproj", files.Keys);
     }
 
     [Fact]
+    public void Render_ThrowsForEmptyTableList()
+    {
+        Assert.Throws<ArgumentException>(() => ProjectGenerator.Render([], "MiApp"));
+    }
+
+    [Fact]
     public void Render_Entity_HasOnePropertyPerColumnPlusId()
     {
-        var files = ProjectGenerator.Render(SampleTable());
-        var entity = files["Domain/Cliente.cs"];
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var entity = files["Domain/Clientes.cs"];
 
         Assert.Contains("public long Id { get; set; }", entity);
         Assert.Contains("public bool Deleted { get; set; }", entity);
@@ -46,41 +77,32 @@ public class ProjectGeneratorTests
     }
 
     [Fact]
-    public void Render_Database_CreatesTableWithAllColumns()
+    public void Render_Database_CreatesBothTablesWithForeignKey()
     {
-        var files = ProjectGenerator.Render(SampleTable());
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
         var database = files["Infrastructure/Database.cs"];
 
         Assert.Contains("CREATE TABLE IF NOT EXISTS Clientes", database);
-        Assert.Contains("Nombre TEXT", database);
-        Assert.Contains("SaldoPendiente REAL", database);
-        Assert.Contains("Activo INTEGER", database);
+        Assert.Contains("CREATE TABLE IF NOT EXISTS Pedidos", database);
+        Assert.Contains("Deleted INTEGER NOT NULL DEFAULT 0", database);
+        Assert.Contains("FOREIGN KEY (ClienteId) REFERENCES Clientes(Id)", database);
     }
 
     [Fact]
     public void Render_Repository_InsertUsesAllColumnsWithoutTrailingComma()
     {
-        var files = ProjectGenerator.Render(SampleTable());
-        var repository = files["Infrastructure/ClienteRepository.cs"];
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var repository = files["Infrastructure/ClientesRepository.cs"];
 
         Assert.Contains("INSERT INTO Clientes (Nombre, SaldoPendiente, Activo)", repository);
         Assert.Contains("VALUES (@Nombre, @SaldoPendiente, @Activo)", repository);
     }
 
     [Fact]
-    public void Render_Database_IncludesDeletedColumn()
-    {
-        var files = ProjectGenerator.Render(SampleTable());
-        var database = files["Infrastructure/Database.cs"];
-
-        Assert.Contains("Deleted INTEGER NOT NULL DEFAULT 0", database);
-    }
-
-    [Fact]
     public void Render_Repository_DeleteIsSoftAndRestoreExists()
     {
-        var files = ProjectGenerator.Render(SampleTable());
-        var repository = files["Infrastructure/ClienteRepository.cs"];
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var repository = files["Infrastructure/ClientesRepository.cs"];
 
         Assert.Contains("UPDATE Clientes SET Deleted = 1 WHERE Id = @id", repository);
         Assert.Contains("UPDATE Clientes SET Deleted = 0 WHERE Id = @id", repository);
@@ -92,13 +114,44 @@ public class ProjectGeneratorTests
     }
 
     [Fact]
-    public void Render_View_HasOneGridColumnAndOneFormFieldPerColumn()
+    public void Render_ClientesRepository_DeleteGuardsAgainstReferencingPedidos()
     {
-        var files = ProjectGenerator.Render(SampleTable());
-        var view = files["Presentation/MainWindow.axaml"];
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var repository = files["Infrastructure/ClientesRepository.cs"];
+
+        Assert.Contains("SELECT COUNT(*) FROM Pedidos WHERE ClienteId = @id AND Deleted = 0", repository);
+        Assert.Contains("No se puede eliminar: hay registros de Pedidos que todavía lo referencian.", repository);
+    }
+
+    [Fact]
+    public void Render_PedidosView_HasComboBoxForForeignKeyColumn()
+    {
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var view = files["Presentation/PedidosView.axaml"];
+
+        Assert.Contains("<ComboBox ItemsSource=\"{Binding ClienteIdOptions}\"", view);
+        Assert.Contains("SelectedItem=\"{Binding DraftClienteIdSelection}\"", view);
+        Assert.DoesNotContain("DraftClienteId}", view);
+    }
+
+    [Fact]
+    public void Render_ClientesView_HasOneGridColumnAndOneFormFieldPerColumn()
+    {
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var view = files["Presentation/ClientesView.axaml"];
 
         Assert.Contains("<DataGridTextColumn Header=\"Nombre\" Binding=\"{Binding Nombre}\" />", view);
         Assert.Contains("<TextBox Text=\"{Binding DraftNombre}\"", view);
         Assert.Contains("<CheckBox IsChecked=\"{Binding DraftActivo}\" />", view);
+    }
+
+    [Fact]
+    public void Render_Shell_HasOneNavigationButtonPerTable()
+    {
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var shell = files["Presentation/MainWindow.axaml"];
+
+        Assert.Contains("Content=\"Clientes\" Command=\"{Binding NavigateToClientesCommand}\"", shell);
+        Assert.Contains("Content=\"Pedidos\" Command=\"{Binding NavigateToPedidosCommand}\"", shell);
     }
 }

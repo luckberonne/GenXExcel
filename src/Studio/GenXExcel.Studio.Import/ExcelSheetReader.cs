@@ -19,6 +19,17 @@ public static class ExcelSheetReader
         return ReadSheet(sheet);
     }
 
+    public static IReadOnlyList<ImportedSheet> ReadAllVisibleSheets(string filePath)
+    {
+        using var workbook = new XLWorkbook(filePath);
+        var sheets = workbook.Worksheets.Where(IsCandidateSheet).Select(ReadSheet).ToList();
+
+        if (sheets.Count == 0)
+            throw new InvalidOperationException("El archivo no tiene ninguna hoja visible para importar.");
+
+        return sheets;
+    }
+
     private static bool IsCandidateSheet(IXLWorksheet sheet) =>
         sheet.Visibility == XLWorksheetVisibility.Visible && !sheet.Name.StartsWith('_');
 

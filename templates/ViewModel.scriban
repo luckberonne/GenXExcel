@@ -7,12 +7,20 @@ using Serilog;
 
 namespace GeneratedApp.Presentation;
 
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITableViewModel
 {
     private readonly {{table.ClassName}}Repository _repository = new();
-
+{{for col in table.Columns}}
+{{if col.IsForeignKey}}
+    private readonly {{col.ReferencedClassName}}Repository _{{col.PropertyName}}OptionsRepository = new();
+{{end}}
+{{end}}
     public ObservableCollection<{{table.ClassName}}> Items { get; } = new();
-
+{{for col in table.Columns}}
+{{if col.IsForeignKey}}
+    public ObservableCollection<{{col.ReferencedClassName}}> {{col.PropertyName}}Options { get; } = new();
+{{end}}
+{{end}}
     public event Action<string>? ErrorOccurred;
 
     [ObservableProperty]
@@ -21,12 +29,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isShowingTrash;
 {{for col in table.Columns}}
+{{if col.IsForeignKey}}
+    [ObservableProperty]
+    private {{col.ReferencedClassName}}? _draft{{col.PropertyName}}Selection;
+{{else}}
     [ObservableProperty]
     private {{col.ClrType}}{{if col.ClrType == "string"}}?{{end}} _draft{{col.PropertyName}}{{if col.ClrType == "string"}} = ""{{end}};
 {{end}}
-    public MainWindowViewModel()
+{{end}}
+    public {{table.ClassName}}ViewModel()
     {
         Database.EnsureCreated();
+{{for col in table.Columns}}
+{{if col.IsForeignKey}}
+        foreach (var option in _{{col.PropertyName}}OptionsRepository.GetAll())
+            {{col.PropertyName}}Options.Add(option);
+{{end}}
+{{end}}
         Reload();
     }
 
@@ -42,7 +61,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (value is null) return;
 {{for col in table.Columns}}
+{{if col.IsForeignKey}}
+        Draft{{col.PropertyName}}Selection = {{col.PropertyName}}Options.FirstOrDefault(o => o.Id == value.{{col.PropertyName}});
+{{else}}
         Draft{{col.PropertyName}} = value.{{col.PropertyName}};
+{{end}}
 {{end}}
     }
 
@@ -56,7 +79,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var item = new {{table.ClassName}}
             {
 {{for col in table.Columns}}
+{{if col.IsForeignKey}}
+                {{col.PropertyName}} = Draft{{col.PropertyName}}Selection?.Id ?? 0,
+{{else}}
                 {{col.PropertyName}} = Draft{{col.PropertyName}},
+{{end}}
 {{end}}
             };
             item.Id = _repository.Insert(item);
@@ -64,7 +91,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         else
         {
 {{for col in table.Columns}}
+{{if col.IsForeignKey}}
+            SelectedItem.{{col.PropertyName}} = Draft{{col.PropertyName}}Selection?.Id ?? 0;
+{{else}}
             SelectedItem.{{col.PropertyName}} = Draft{{col.PropertyName}};
+{{end}}
 {{end}}
             _repository.Update(SelectedItem);
         }
@@ -106,7 +137,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         SelectedItem = null;
 {{for col in table.Columns}}
+{{if col.IsForeignKey}}
+        Draft{{col.PropertyName}}Selection = null;
+{{else}}
         Draft{{col.PropertyName}} = {{if col.ClrType == "string"}}""{{else if col.ClrType == "bool"}}false{{else if col.ClrType == "DateTime"}}DateTime.Today{{else}}0{{end}};
+{{end}}
 {{end}}
     }
 

@@ -24,12 +24,16 @@
     <EmbeddedResource Include="..\..\..\templates\Repository.scriban" LogicalName="Repository.scriban" />
     <EmbeddedResource Include="..\..\..\templates\ViewModel.scriban" LogicalName="ViewModel.scriban" />
     <EmbeddedResource Include="..\..\..\templates\View.axaml.scriban" LogicalName="View.axaml.scriban" />
+    <EmbeddedResource Include="..\..\..\templates\ViewCodeBehind.scriban" LogicalName="ViewCodeBehind.scriban" />
+    <EmbeddedResource Include="..\..\..\templates\Shell.axaml.scriban" LogicalName="Shell.axaml.scriban" />
+    <EmbeddedResource Include="..\..\..\templates\ShellViewModel.scriban" LogicalName="ShellViewModel.scriban" />
 
     <EmbeddedResource Include="..\..\..\templates\static\GeneratedApp.csproj" LogicalName="static.GeneratedApp.csproj" />
     <EmbeddedResource Include="..\..\..\templates\static\Program.cs" LogicalName="static.Program.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\App.axaml" LogicalName="static.App.axaml" />
     <EmbeddedResource Include="..\..\..\templates\static\App.axaml.cs" LogicalName="static.App.axaml.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\MainWindow.axaml.cs" LogicalName="static.MainWindow.axaml.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\ITableViewModel.cs" LogicalName="static.ITableViewModel.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\BackupService.cs" LogicalName="static.BackupService.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\AuditService.cs" LogicalName="static.AuditService.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\TrashLabelConverter.cs" LogicalName="static.TrashLabelConverter.cs" />

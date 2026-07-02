@@ -1,19 +1,20 @@
-<Window xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GeneratedApp.Presentation"
-        x:Class="GeneratedApp.Presentation.MainWindow"
-        Title="{{table.ClassName}}"
-        Width="900" Height="600">
+        x:Class="GeneratedApp.Presentation.{{table.ClassName}}View">
     <!-- ponytail: formulario con TextBox/CheckBox genéricos, sin DatePicker para columnas
-         de fecha (conversión DateTime<->string vía el binding classic de Avalonia).
-         Subir a controles por tipo cuando el wizard de pantallas (Iteración 5) lo pida. -->
-    <Grid RowDefinitions="Auto,*,Auto" Margin="12" RowSpacing="8">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+         de fecha (conversión DateTime<->string vía el binding classic de Avalonia); la
+         grilla muestra el Id crudo de las columnas FK, no el texto del registro relacionado.
+         Subir a controles por tipo y join visual cuando el wizard de pantallas (Iteración 5) lo pida. -->
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="8">
+        <TextBlock Grid.Row="0" Text="{{table.ClassName}}" FontSize="18" FontWeight="Bold" />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
             <Button Content="{Binding IsShowingTrash, Converter={x:Static vm:TrashLabelConverter.Instance}}"
                     Command="{Binding ToggleTrashCommand}" />
         </StackPanel>
 
-        <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
                   AutoGenerateColumns="False" IsReadOnly="True">
             <DataGrid.Columns>
 {{for col in table.Columns}}
@@ -22,11 +23,20 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <StackPanel Grid.Row="2" Spacing="8">
+        <StackPanel Grid.Row="3" Spacing="8">
 {{for col in table.Columns}}
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="{{col.PropertyName}}:" Width="140" VerticalAlignment="Center" />
-{{if col.ClrType == "bool"}}
+{{if col.IsForeignKey}}
+                <ComboBox ItemsSource="{Binding {{col.PropertyName}}Options}"
+                          SelectedItem="{Binding Draft{{col.PropertyName}}Selection}" Width="300">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding {{col.ReferencedDisplayProperty}}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+{{else if col.ClrType == "bool"}}
                 <CheckBox IsChecked="{Binding Draft{{col.PropertyName}}}" />
 {{else}}
                 <TextBox Text="{Binding Draft{{col.PropertyName}}}" Width="300" />
@@ -42,4 +52,4 @@
             </StackPanel>
         </StackPanel>
     </Grid>
-</Window>
+</UserControl>

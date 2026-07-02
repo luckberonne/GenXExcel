@@ -5,6 +5,11 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Este proyecto es standalone y exportable: no debe heredar Directory.Build.props/targets
+         de ningún repo que lo contenga (el del Studio durante desarrollo, o el del configurador
+         si lo versiona aparte). Sin esto, un TreatWarningsAsErrors ajeno podría romper su build. -->
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
     <!-- ponytail: bindings clásicos (reflection), no compilados, para tolerar nombres de
          propiedad derivados de encabezados de Excel sin fricción de x:DataType en XAML. -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
