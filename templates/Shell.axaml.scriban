@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialIcons="using:Material.Icons.Avalonia"
         x:Class="GeneratedApp.Presentation.MainWindow"
         Title="{{appName}}"
         Width="1100" Height="700">
@@ -7,8 +8,13 @@
         <Border Grid.Column="0" Margin="8" Padding="8">
             <StackPanel Spacing="4">
 {{for table in tables}}
-                <Button Classes="Flat" Content="{{table.ClassName}}" Command="{Binding NavigateTo{{table.ClassName}}Command}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                <Button Classes="Flat" Command="{Binding NavigateTo{{table.ClassName}}Command}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <materialIcons:MaterialIcon Kind="Table" Width="18" Height="18" />
+                        <TextBlock Text="{{table.ClassName}}" />
+                    </StackPanel>
+                </Button>
 {{end}}
             </StackPanel>
         </Border>

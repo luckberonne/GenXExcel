@@ -151,7 +151,9 @@ public class ProjectGeneratorTests
         var files = ProjectGenerator.Render(SampleTables(), "MiApp");
         var shell = files["Presentation/MainWindow.axaml"];
 
-        Assert.Contains("Content=\"Clientes\" Command=\"{Binding NavigateToClientesCommand}\"", shell);
-        Assert.Contains("Content=\"Pedidos\" Command=\"{Binding NavigateToPedidosCommand}\"", shell);
+        Assert.Contains("Command=\"{Binding NavigateToClientesCommand}\"", shell);
+        Assert.Contains("Command=\"{Binding NavigateToPedidosCommand}\"", shell);
+        Assert.Contains("Text=\"Clientes\"", shell);
+        Assert.Contains("Text=\"Pedidos\"", shell);
     }
 }

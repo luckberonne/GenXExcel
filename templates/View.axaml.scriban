@@ -1,17 +1,23 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GeneratedApp.Presentation"
+        xmlns:materialIcons="using:Material.Icons.Avalonia"
+        xmlns:materialControls="using:Material.Styles.Controls"
         x:Class="GeneratedApp.Presentation.{{table.ClassName}}View">
     <!-- ponytail: formulario con TextBox/CheckBox genéricos, sin DatePicker para columnas
          de fecha (conversión DateTime<->string vía el binding classic de Avalonia); la
          grilla muestra el Id crudo de las columnas FK, no el texto del registro relacionado.
          Subir a controles por tipo y join visual cuando el wizard de pantallas (Iteración 5) lo pida. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12" RowSpacing="8">
-        <TextBlock Grid.Row="0" Text="{{table.ClassName}}" FontSize="18" FontWeight="Bold" />
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16" RowSpacing="12">
+        <TextBlock Grid.Row="0" Text="{{table.ClassName}}" FontSize="20" FontWeight="Bold" />
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-            <Button Classes="Flat" Content="{Binding IsShowingTrash, Converter={x:Static vm:TrashLabelConverter.Instance}}"
-                    Command="{Binding ToggleTrashCommand}" />
+            <Button Classes="Flat" Command="{Binding ToggleTrashCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <materialIcons:MaterialIcon Kind="Delete" Width="18" Height="18" />
+                    <TextBlock Text="{Binding IsShowingTrash, Converter={x:Static vm:TrashLabelConverter.Instance}}" />
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <DataGrid Grid.Row="2" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
@@ -23,33 +29,60 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <StackPanel Grid.Row="3" Spacing="8">
+        <materialControls:Card Grid.Row="3">
+            <StackPanel Spacing="10" Margin="4">
 {{for col in table.Columns}}
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{{col.PropertyName}}:" Width="140" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{{col.PropertyName}}:" Width="140" VerticalAlignment="Center" />
 {{if col.IsForeignKey}}
-                <ComboBox ItemsSource="{Binding {{col.PropertyName}}Options}"
-                          SelectedItem="{Binding Draft{{col.PropertyName}}Selection}" Width="300">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding {{col.ReferencedDisplayProperty}}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    <ComboBox ItemsSource="{Binding {{col.PropertyName}}Options}"
+                              SelectedItem="{Binding Draft{{col.PropertyName}}Selection}" Width="300">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding {{col.ReferencedDisplayProperty}}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 {{else if col.ClrType == "bool"}}
-                <CheckBox IsChecked="{Binding Draft{{col.PropertyName}}}" />
+                    <CheckBox IsChecked="{Binding Draft{{col.PropertyName}}}" />
 {{else}}
-                <TextBox Text="{Binding Draft{{col.PropertyName}}}" Width="300" />
+                    <TextBox Text="{Binding Draft{{col.PropertyName}}}" Width="300" />
 {{end}}
-            </StackPanel>
+                </StackPanel>
 {{end}}
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Guardar" Command="{Binding SaveCommand}" />
-                <Button Classes="Flat" Content="Eliminar" Command="{Binding DeleteCommand}" />
-                <Button Classes="Flat" Content="Restaurar" Command="{Binding RestoreCommand}" />
-                <Button Classes="Flat" Content="Ver auditoría" Click="OnShowAuditClick" />
-                <Button Classes="Flat" Content="Limpiar" Command="{Binding ClearDraftCommand}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding SaveCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="ContentSave" Width="18" Height="18" />
+                            <TextBlock Text="Guardar" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Flat" Command="{Binding DeleteCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="Delete" Width="18" Height="18" />
+                            <TextBlock Text="Eliminar" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Flat" Command="{Binding RestoreCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="Restore" Width="18" Height="18" />
+                            <TextBlock Text="Restaurar" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Flat" Click="OnShowAuditClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="History" Width="18" Height="18" />
+                            <TextBlock Text="Ver auditoría" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Flat" Command="{Binding ClearDraftCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="Broom" Width="18" Height="18" />
+                            <TextBlock Text="Limpiar" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+        </materialControls:Card>
     </Grid>
 </UserControl>

@@ -3,6 +3,8 @@
         xmlns:vm="using:GenXExcel.Studio.App.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:materialIcons="using:Material.Icons.Avalonia"
+        xmlns:materialControls="using:Material.Styles.Controls"
         mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="550"
         x:Class="GenXExcel.Studio.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -14,52 +16,66 @@
     </Design.DataContext>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16" RowSpacing="12">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-            <Button Content="Elegir Excel..." Click="OnPickExcelClick" IsEnabled="{Binding !IsBusy}" />
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+            <Button Click="OnPickExcelClick" IsEnabled="{Binding !IsBusy}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <materialIcons:MaterialIcon Kind="FolderOpen" Width="18" Height="18" />
+                    <TextBlock Text="Elegir Excel..." />
+                </StackPanel>
+            </Button>
             <TextBlock Text="{Binding ExcelFilePath}" VerticalAlignment="Center" />
         </StackPanel>
 
         <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" />
 
         <Grid Grid.Row="2" ColumnDefinitions="2*,*" ColumnSpacing="16">
-            <ScrollViewer Grid.Column="0">
-                <ItemsControl ItemsSource="{Binding Tables}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TablePreview">
-                            <StackPanel Margin="0,0,0,12">
-                                <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" />
-                                <ItemsControl ItemsSource="{Binding Columns}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:ColumnPreview">
-                                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="12,2,0,2">
-                                                <TextBlock Text="{Binding Name}" Width="180" />
-                                                <TextBlock Text="{Binding Type}" Opacity="0.7" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <materialControls:Card Grid.Column="0">
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Tables}" Margin="4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TablePreview">
+                                <StackPanel Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" />
+                                    <ItemsControl ItemsSource="{Binding Columns}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ColumnPreview">
+                                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="12,2,0,2">
+                                                    <TextBlock Text="{Binding Name}" Width="180" />
+                                                    <TextBlock Text="{Binding Type}" Opacity="0.7" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </materialControls:Card>
 
-            <StackPanel Grid.Column="1">
-                <TextBlock Text="Relaciones detectadas" FontWeight="Bold" Margin="0,0,0,8" />
-                <TextBlock Text="Confirmá cada una antes de generar." Opacity="0.7" Margin="0,0,0,8"
-                           TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{Binding RelationProposals}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:RelationProposal">
-                            <CheckBox IsChecked="{Binding IsAccepted}" Content="{Binding Description}" Margin="0,2" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+            <materialControls:Card Grid.Column="1">
+                <StackPanel Margin="4">
+                    <TextBlock Text="Relaciones detectadas" FontWeight="Bold" Margin="0,0,0,8" />
+                    <TextBlock Text="Confirmá cada una antes de generar." Opacity="0.7" Margin="0,0,0,8"
+                               TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding RelationProposals}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RelationProposal">
+                                <CheckBox IsChecked="{Binding IsAccepted}" Content="{Binding Description}" Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </materialControls:Card>
         </Grid>
 
-        <Button Grid.Row="3" Content="Generar" Command="{Binding GenerateCommand}"
-                IsEnabled="{Binding CanGenerate}" HorizontalAlignment="Right" />
+        <Button Grid.Row="3" Command="{Binding GenerateCommand}"
+                IsEnabled="{Binding CanGenerate}" HorizontalAlignment="Right">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <materialIcons:MaterialIcon Kind="AutoFix" Width="18" Height="18" />
+                <TextBlock Text="Generar" />
+            </StackPanel>
+        </Button>
     </Grid>
 
 </Window>
