@@ -7,16 +7,22 @@
     <!-- ponytail: formulario con TextBox/CheckBox genéricos, sin DatePicker para columnas
          de fecha (conversión DateTime<->string vía el binding classic de Avalonia).
          Subir a controles por tipo cuando el wizard de pantallas (Iteración 5) lo pida. -->
-    <Grid RowDefinitions="*,Auto" Margin="12">
-        <DataGrid Grid.Row="0" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                  AutoGenerateColumns="False" IsReadOnly="True" Margin="0,0,0,12">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="12" RowSpacing="8">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding IsShowingTrash, Converter={x:Static vm:TrashLabelConverter.Instance}}"
+                    Command="{Binding ToggleTrashCommand}" />
+        </StackPanel>
+
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                  AutoGenerateColumns="False" IsReadOnly="True">
             <DataGrid.Columns>
 {{for col in table.Columns}}
                 <DataGridTextColumn Header="{{col.PropertyName}}" Binding="{Binding {{col.PropertyName}}}" />
 {{end}}
             </DataGrid.Columns>
         </DataGrid>
-        <StackPanel Grid.Row="1" Spacing="8">
+
+        <StackPanel Grid.Row="2" Spacing="8">
 {{for col in table.Columns}}
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="{{col.PropertyName}}:" Width="140" VerticalAlignment="Center" />
@@ -30,6 +36,8 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="Guardar" Command="{Binding SaveCommand}" />
                 <Button Content="Eliminar" Command="{Binding DeleteCommand}" />
+                <Button Content="Restaurar" Command="{Binding RestoreCommand}" />
+                <Button Content="Ver auditoría" Click="OnShowAuditClick" />
                 <Button Content="Limpiar" Command="{Binding ClearDraftCommand}" />
             </StackPanel>
         </StackPanel>

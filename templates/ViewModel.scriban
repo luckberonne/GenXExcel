@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GeneratedApp.Domain;
 using GeneratedApp.Infrastructure;
+using Serilog;
 
 namespace GeneratedApp.Presentation;
 
@@ -12,8 +13,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public ObservableCollection<{{table.ClassName}}> Items { get; } = new();
 
+    public event Action<string>? ErrorOccurred;
+
     [ObservableProperty]
     private {{table.ClassName}}? _selectedItem;
+
+    [ObservableProperty]
+    private bool _isShowingTrash;
 {{for col in table.Columns}}
     [ObservableProperty]
     private {{col.ClrType}}{{if col.ClrType == "string"}}?{{end}} _draft{{col.PropertyName}}{{if col.ClrType == "string"}} = ""{{end}};
@@ -27,7 +33,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void Reload()
     {
         Items.Clear();
-        foreach (var item in _repository.GetAll())
+        var source = IsShowingTrash ? _repository.GetDeleted() : _repository.GetAll();
+        foreach (var item in source)
             Items.Add(item);
     }
 
@@ -40,8 +47,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Save()
+    private void Save() => RunSafely(() =>
     {
+        if (IsShowingTrash) return;
+
         if (SelectedItem is null)
         {
             var item = new {{table.ClassName}}
@@ -62,16 +71,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         Reload();
         ClearDraft();
-    }
+    }, "guardar");
 
     [RelayCommand]
-    private void Delete()
+    private void Delete() => RunSafely(() =>
     {
-        if (SelectedItem is null) return;
+        if (SelectedItem is null || IsShowingTrash) return;
         _repository.Delete(SelectedItem.Id);
         Reload();
         ClearDraft();
+    }, "eliminar");
+
+    [RelayCommand]
+    private void Restore() => RunSafely(() =>
+    {
+        if (SelectedItem is null || !IsShowingTrash) return;
+        _repository.Restore(SelectedItem.Id);
+        Reload();
+        ClearDraft();
+    }, "restaurar");
+
+    [RelayCommand]
+    private void ToggleTrash()
+    {
+        IsShowingTrash = !IsShowingTrash;
+        ClearDraft();
     }
+
+    public IReadOnlyList<AuditEntry> GetAuditTrail() =>
+        SelectedItem is null ? [] : _repository.GetAuditTrail(SelectedItem.Id);
 
     [RelayCommand]
     private void ClearDraft()
@@ -80,5 +108,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {{for col in table.Columns}}
         Draft{{col.PropertyName}} = {{if col.ClrType == "string"}}""{{else if col.ClrType == "bool"}}false{{else if col.ClrType == "DateTime"}}DateTime.Today{{else}}0{{end}};
 {{end}}
+    }
+
+    private void RunSafely(Action action, string operation)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error al {Operation} en {{table.TableName}}", operation);
+            ErrorOccurred?.Invoke(ErrorReporting.FormatReport(ex));
+        }
     }
 }

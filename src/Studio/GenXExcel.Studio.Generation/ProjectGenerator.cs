@@ -27,6 +27,14 @@ public static class ProjectGenerator
             ["App.axaml"] = ReadStatic("static.App.axaml"),
             ["App.axaml.cs"] = ReadStatic("static.App.axaml.cs"),
             ["Presentation/MainWindow.axaml.cs"] = ReadStatic("static.MainWindow.axaml.cs"),
+            ["Infrastructure/BackupService.cs"] = ReadStatic("static.BackupService.cs"),
+            ["Infrastructure/AuditService.cs"] = ReadStatic("static.AuditService.cs"),
+            ["Presentation/TrashLabelConverter.cs"] = ReadStatic("static.TrashLabelConverter.cs"),
+            ["Presentation/AuditWindow.axaml"] = ReadStatic("static.AuditWindow.axaml"),
+            ["Presentation/AuditWindow.axaml.cs"] = ReadStatic("static.AuditWindow.axaml.cs"),
+            ["Infrastructure/ErrorReporting.cs"] = ReadStatic("static.ErrorReporting.cs"),
+            ["Presentation/ErrorDialog.axaml"] = ReadStatic("static.ErrorDialog.axaml"),
+            ["Presentation/ErrorDialog.axaml.cs"] = ReadStatic("static.ErrorDialog.axaml.cs"),
         };
 
         return files;

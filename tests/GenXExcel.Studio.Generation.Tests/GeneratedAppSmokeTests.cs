@@ -25,6 +25,7 @@ public class GeneratedAppSmokeTests : IDisposable
                 new GeneratedColumn("Nombre", "Nombre", "string", "TEXT"),
                 new GeneratedColumn("SaldoPendiente", "SaldoPendiente", "double", "REAL"),
                 new GeneratedColumn("Activo", "Activo", "bool", "INTEGER"),
+                new GeneratedColumn("FechaAlta", "FechaAlta", "DateTime", "TEXT"),
             ]);
 
         var files = ProjectGenerator.Render(table);
@@ -68,10 +69,12 @@ public class GeneratedAppSmokeTests : IDisposable
         var repositoryType = assembly.GetType($"GeneratedApp.Infrastructure.{table.ClassName}Repository")!;
         var repository = Activator.CreateInstance(repositoryType)!;
 
+        var fechaAlta = new DateTime(2026, 3, 15);
         var item = Activator.CreateInstance(entityType)!;
         entityType.GetProperty("Nombre")!.SetValue(item, "Ana");
         entityType.GetProperty("SaldoPendiente")!.SetValue(item, 150.5);
         entityType.GetProperty("Activo")!.SetValue(item, true);
+        entityType.GetProperty("FechaAlta")!.SetValue(item, fechaAlta);
 
         var insertedId = (long)repositoryType.GetMethod("Insert")!.Invoke(repository, [item])!;
         Assert.True(insertedId > 0);
@@ -80,6 +83,7 @@ public class GeneratedAppSmokeTests : IDisposable
         Assert.Equal("Ana", entityType.GetProperty("Nombre")!.GetValue(loaded));
         Assert.Equal(150.5, entityType.GetProperty("SaldoPendiente")!.GetValue(loaded));
         Assert.Equal(true, entityType.GetProperty("Activo")!.GetValue(loaded));
+        Assert.Equal(fechaAlta, entityType.GetProperty("FechaAlta")!.GetValue(loaded));
 
         entityType.GetProperty("SaldoPendiente")!.SetValue(loaded, 0.0);
         repositoryType.GetMethod("Update")!.Invoke(repository, [loaded]);
@@ -91,11 +95,29 @@ public class GeneratedAppSmokeTests : IDisposable
         repositoryType.GetMethod("Delete")!.Invoke(repository, [id]);
 
         Assert.Empty(GetAll(repository, repositoryType));
+        Assert.Single(GetMany(repository, repositoryType, "GetDeleted"));
+
+        repositoryType.GetMethod("Restore")!.Invoke(repository, [id]);
+
+        Assert.Single(GetAll(repository, repositoryType));
+        Assert.Empty(GetMany(repository, repositoryType, "GetDeleted"));
+
+        var trail = GetMany(repository, repositoryType, "GetAuditTrail", id)
+            .Select(e => (string)e.GetType().GetProperty("Action")!.GetValue(e)!)
+            .ToList();
+        Assert.Equal(["Restauración", "Baja", "Edición", "Alta"], trail);
+
+        // segundo "arranque" de la app: debe generar un backup timestamped de la .db previa
+        databaseType.GetMethod("EnsureCreated")!.Invoke(null, null);
+        Assert.NotEmpty(Directory.GetFiles("backups", "app-*.db"));
     }
 
-    private static List<object> GetAll(object repository, Type repositoryType)
+    private static List<object> GetAll(object repository, Type repositoryType) =>
+        GetMany(repository, repositoryType, "GetAll");
+
+    private static List<object> GetMany(object repository, Type repositoryType, string methodName, params object[] args)
     {
-        var result = (System.Collections.IEnumerable)repositoryType.GetMethod("GetAll")!.Invoke(repository, null)!;
+        var result = (System.Collections.IEnumerable)repositoryType.GetMethod(methodName)!.Invoke(repository, args.Length == 0 ? null : args)!;
         return result.Cast<object>().ToList();
     }
 

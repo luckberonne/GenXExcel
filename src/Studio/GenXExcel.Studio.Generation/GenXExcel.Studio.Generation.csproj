@@ -30,6 +30,14 @@
     <EmbeddedResource Include="..\..\..\templates\static\App.axaml" LogicalName="static.App.axaml" />
     <EmbeddedResource Include="..\..\..\templates\static\App.axaml.cs" LogicalName="static.App.axaml.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\MainWindow.axaml.cs" LogicalName="static.MainWindow.axaml.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\BackupService.cs" LogicalName="static.BackupService.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\AuditService.cs" LogicalName="static.AuditService.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\TrashLabelConverter.cs" LogicalName="static.TrashLabelConverter.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\AuditWindow.axaml" LogicalName="static.AuditWindow.axaml" />
+    <EmbeddedResource Include="..\..\..\templates\static\AuditWindow.axaml.cs" LogicalName="static.AuditWindow.axaml.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\ErrorReporting.cs" LogicalName="static.ErrorReporting.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\ErrorDialog.axaml" LogicalName="static.ErrorDialog.axaml" />
+    <EmbeddedResource Include="..\..\..\templates\static\ErrorDialog.axaml.cs" LogicalName="static.ErrorDialog.axaml.cs" />
   </ItemGroup>
 
 </Project>

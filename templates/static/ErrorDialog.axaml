@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GeneratedApp.Presentation.ErrorDialog"
+        Title="Ocurrió un error"
+        Width="500" Height="350">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="12" RowSpacing="8">
+        <TextBlock Grid.Row="0" TextWrapping="Wrap"
+                    Text="Ocurrió un error inesperado. Podés copiar el informe y compartirlo con soporte." />
+        <TextBox Grid.Row="1" Name="ReportBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Copiar informe de error" Click="OnCopyClick" />
+            <Button Content="Cerrar" Click="OnCloseClick" />
+        </StackPanel>
+    </Grid>
+</Window>

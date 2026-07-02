@@ -6,10 +6,20 @@ namespace GeneratedApp.Infrastructure;
 
 public sealed class {{table.ClassName}}Repository
 {
+    private const string TableNameForAudit = "{{table.TableName}}";
+
     public IReadOnlyList<{{table.ClassName}}> GetAll()
     {
         using var connection = new SqliteConnection(Database.ConnectionString);
-        return connection.Query<{{table.ClassName}}>("SELECT * FROM {{table.TableName}} ORDER BY Id").ToList();
+        return connection.Query<{{table.ClassName}}>(
+            "SELECT * FROM {{table.TableName}} WHERE Deleted = 0 ORDER BY Id").ToList();
+    }
+
+    public IReadOnlyList<{{table.ClassName}}> GetDeleted()
+    {
+        using var connection = new SqliteConnection(Database.ConnectionString);
+        return connection.Query<{{table.ClassName}}>(
+            "SELECT * FROM {{table.TableName}} WHERE Deleted = 1 ORDER BY Id").ToList();
     }
 
     public long Insert({{table.ClassName}} item)
@@ -19,7 +29,9 @@ public sealed class {{table.ClassName}}Repository
             INSERT INTO {{table.TableName}} ({{for col in table.Columns}}{{col.ColumnName}}{{if !for.last}}, {{end}}{{end}})
             VALUES ({{for col in table.Columns}}@{{col.PropertyName}}{{if !for.last}}, {{end}}{{end}});
             SELECT last_insert_rowid();";
-        return connection.ExecuteScalar<long>(sql, item);
+        var id = connection.ExecuteScalar<long>(sql, item);
+        AuditService.Log(TableNameForAudit, id, "Alta");
+        return id;
     }
 
     public void Update({{table.ClassName}} item)
@@ -30,11 +42,22 @@ public sealed class {{table.ClassName}}Repository
                 {{for col in table.Columns}}{{col.ColumnName}} = @{{col.PropertyName}}{{if !for.last}}, {{end}}{{end}}
             WHERE Id = @Id;";
         connection.Execute(sql, item);
+        AuditService.Log(TableNameForAudit, item.Id, "Edición");
     }
 
     public void Delete(long id)
     {
         using var connection = new SqliteConnection(Database.ConnectionString);
-        connection.Execute("DELETE FROM {{table.TableName}} WHERE Id = @id", new { id });
+        connection.Execute("UPDATE {{table.TableName}} SET Deleted = 1 WHERE Id = @id", new { id });
+        AuditService.Log(TableNameForAudit, id, "Baja");
     }
+
+    public void Restore(long id)
+    {
+        using var connection = new SqliteConnection(Database.ConnectionString);
+        connection.Execute("UPDATE {{table.TableName}} SET Deleted = 0 WHERE Id = @id", new { id });
+        AuditService.Log(TableNameForAudit, id, "Restauración");
+    }
+
+    public IReadOnlyList<AuditEntry> GetAuditTrail(long id) => AuditService.GetTrail(TableNameForAudit, id);
 }

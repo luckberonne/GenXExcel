@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GeneratedApp.Presentation.AuditWindow"
+        Title="Historial de auditoría"
+        Width="500" Height="400">
+    <ListBox Name="EntriesList" Margin="12">
+        <ListBox.ItemTemplate>
+            <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Text="{Binding Timestamp}" Width="160" />
+                    <TextBlock Text="{Binding Action}" FontWeight="Bold" />
+                </StackPanel>
+            </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+</Window>
