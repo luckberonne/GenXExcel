@@ -29,7 +29,8 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
     [ObservableProperty]
     private bool _isShowingTrash;
 {{for col in table.Columns}}
-{{if col.IsForeignKey}}
+{{if col.IsFormula}}
+{{else if col.IsForeignKey}}
     [ObservableProperty]
     private {{col.ReferencedClassName}}? _draft{{col.PropertyName}}Selection;
 {{else}}
@@ -61,7 +62,8 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
     {
         if (value is null) return;
 {{for col in table.Columns}}
-{{if col.IsForeignKey}}
+{{if col.IsFormula}}
+{{else if col.IsForeignKey}}
         Draft{{col.PropertyName}}Selection = {{col.PropertyName}}Options.FirstOrDefault(o => o.Id == value.{{col.PropertyName}});
 {{else}}
         Draft{{col.PropertyName}} = value.{{col.PropertyName}};
@@ -79,7 +81,8 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
             var item = new {{table.ClassName}}
             {
 {{for col in table.Columns}}
-{{if col.IsForeignKey}}
+{{if col.IsFormula}}
+{{else if col.IsForeignKey}}
                 {{col.PropertyName}} = Draft{{col.PropertyName}}Selection?.Id ?? 0,
 {{else}}
                 {{col.PropertyName}} = Draft{{col.PropertyName}},
@@ -91,7 +94,8 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
         else
         {
 {{for col in table.Columns}}
-{{if col.IsForeignKey}}
+{{if col.IsFormula}}
+{{else if col.IsForeignKey}}
             SelectedItem.{{col.PropertyName}} = Draft{{col.PropertyName}}Selection?.Id ?? 0;
 {{else}}
             SelectedItem.{{col.PropertyName}} = Draft{{col.PropertyName}};
@@ -132,12 +136,17 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
     public IReadOnlyList<AuditEntry> GetAuditTrail() =>
         SelectedItem is null ? [] : _repository.GetAuditTrail(SelectedItem.Id);
 
+    public string TableDisplayName => "{{table.TableName}}";
+
+    public IReadOnlyList<object> GetExportableItems() => Items.Cast<object>().ToList();
+
     [RelayCommand]
     private void ClearDraft()
     {
         SelectedItem = null;
 {{for col in table.Columns}}
-{{if col.IsForeignKey}}
+{{if col.IsFormula}}
+{{else if col.IsForeignKey}}
         Draft{{col.PropertyName}}Selection = null;
 {{else}}
         Draft{{col.PropertyName}} = {{if col.ClrType == "string"}}""{{else if col.ClrType == "bool"}}false{{else if col.ClrType == "DateTime"}}DateTime.Today{{else}}0{{end}};

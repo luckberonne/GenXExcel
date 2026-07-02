@@ -102,6 +102,7 @@ public class ColumnTypeInferrerTests
     private static ImportedSheet SingleColumnSheet(string header, string? numberFormat, params object?[] values)
     {
         var rows = values.Select(v => (IReadOnlyList<object?>)new List<object?> { v }).ToList();
-        return new ImportedSheet("Hoja1", [header], rows, [numberFormat]);
+        var formulas = values.Select(_ => (IReadOnlyList<string?>)new List<string?> { null }).ToList();
+        return new ImportedSheet("Hoja1", [header], rows, [numberFormat], formulas);
     }
 }

@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using GeneratedApp.Infrastructure;
 
 namespace GeneratedApp.Presentation;
 
@@ -17,6 +19,31 @@ public partial class {{table.ClassName}}View : UserControl
     {
         if (DataContext is not ITableViewModel vm) return;
         new AuditWindow(vm.GetAuditTrail()).ShowDialog(OwnerWindow());
+    }
+
+    private async void OnExportClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ITableViewModel vm) return;
+        var storageProvider = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (storageProvider is null) return;
+
+        var file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Exportar a Excel",
+            SuggestedFileName = vm.TableDisplayName,
+            DefaultExtension = "xlsx",
+            FileTypeChoices = [new FilePickerFileType("Excel (*.xlsx)") { Patterns = ["*.xlsx"] }],
+        });
+        if (file is null) return;
+
+        try
+        {
+            ExcelExportService.Export(file.Path.LocalPath, vm.TableDisplayName, vm.GetExportableItems());
+        }
+        catch (Exception ex)
+        {
+            new ErrorDialog(ErrorReporting.FormatReport(ex)).ShowDialog(OwnerWindow());
+        }
     }
 
     private void OnViewModelError(string report) =>

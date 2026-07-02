@@ -5,11 +5,11 @@ using Xunit;
 namespace GenXExcel.Studio.App.Tests;
 
 /// <summary>
-/// Cubre el flujo mínimo de la Iteración 3 a nivel de ViewModel: elegir un .xlsx de dos
-/// hojas relacionadas (acá, LoadExcel directo con una fixture real) -> preview de tablas +
-/// relación propuesta -> confirmar -> Generar -> compilar. El picker de archivo
-/// (código-behind, requiere una ventana real) queda fuera: no hay tooling de
-/// UI-automation en este entorno todavía.
+/// Cubre el flujo mínimo de las Iteraciones 3-4 a nivel de ViewModel: elegir un .xlsx de
+/// dos hojas relacionadas con una columna calculada (acá, LoadExcel directo con una
+/// fixture real) -> preview de tablas + relación + fórmula detectadas -> confirmar ->
+/// Generar -> compilar. El picker de archivo (código-behind, requiere una ventana real)
+/// queda fuera: no hay tooling de UI-automation en este entorno todavía.
 /// </summary>
 public class MainWindowViewModelTests : IDisposable
 {
@@ -17,7 +17,7 @@ public class MainWindowViewModelTests : IDisposable
     private readonly string _outputDir = Path.Combine(Path.GetTempPath(), $"genxexcel-studio-e2e-{Guid.NewGuid()}");
 
     [Fact]
-    public async Task LoadExcelThenGenerate_TwoRelatedSheets_ProducesBuiltRunnableApp()
+    public async Task LoadExcelThenGenerate_RelatedSheetsWithFormula_ProducesBuiltRunnableApp()
     {
         using (var workbook = new XLWorkbook())
         {
@@ -27,11 +27,16 @@ public class MainWindowViewModelTests : IDisposable
             clientes.Cell(2, 1).Value = "Ana";
             clientes.Cell(2, 2).Value = 150.5;
 
+            // total = cantidad * precio: el ejemplo de aceptación del plan para esta iteración.
             var pedidos = workbook.Worksheets.Add("Pedidos");
             pedidos.Cell(1, 1).Value = "ClienteId";
-            pedidos.Cell(1, 2).Value = "Total";
+            pedidos.Cell(1, 2).Value = "Cantidad";
+            pedidos.Cell(1, 3).Value = "PrecioUnitario";
+            pedidos.Cell(1, 4).Value = "Total";
             pedidos.Cell(2, 1).Value = 1;
-            pedidos.Cell(2, 2).Value = 999.0;
+            pedidos.Cell(2, 2).Value = 5;
+            pedidos.Cell(2, 3).Value = 10.0;
+            pedidos.Cell(2, 4).FormulaA1 = "=B2*C2";
 
             workbook.SaveAs(_excelPath);
         }
@@ -43,6 +48,7 @@ public class MainWindowViewModelTests : IDisposable
         Assert.Equal(2, vm.Tables.Count);
         Assert.Contains(vm.Tables, t => t.Name == "Clientes");
         Assert.Contains(vm.Tables, t => t.Name == "Pedidos");
+        Assert.Contains("1 fórmula(s) migrada(s)", vm.StatusMessage);
 
         var relation = Assert.Single(vm.RelationProposals);
         Assert.Equal("Pedidos", relation.FromTable);
@@ -56,6 +62,11 @@ public class MainWindowViewModelTests : IDisposable
         var exe = Directory.GetFiles(_outputDir, "GeneratedApp.exe", SearchOption.AllDirectories)
             .FirstOrDefault(p => p.Contains(Path.Combine("bin", "Release")));
         Assert.NotNull(exe);
+
+        // La fórmula migrada realmente generó recálculo en el Repository, no solo se detectó.
+        var repositorySource = File.ReadAllText(Path.Combine(_outputDir, "Infrastructure", "PedidosRepository.cs"));
+        Assert.Contains("Recalculate(item);", repositorySource);
+        Assert.Contains("item.Total = (double)FormulaEvaluator.Evaluate(", repositorySource);
     }
 
     public void Dispose()

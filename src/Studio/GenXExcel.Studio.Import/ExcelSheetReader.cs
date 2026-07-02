@@ -6,7 +6,8 @@ public sealed record ImportedSheet(
     string Name,
     IReadOnlyList<string> Headers,
     IReadOnlyList<IReadOnlyList<object?>> Rows,
-    IReadOnlyList<string?> ColumnNumberFormats);
+    IReadOnlyList<string?> ColumnNumberFormats,
+    IReadOnlyList<IReadOnlyList<string?>> Formulas);
 
 public static class ExcelSheetReader
 {
@@ -37,7 +38,7 @@ public static class ExcelSheetReader
     {
         var usedRange = sheet.RangeUsed();
         if (usedRange is null)
-            return new ImportedSheet(sheet.Name, [], [], []);
+            return new ImportedSheet(sheet.Name, [], [], [], []);
 
         var rows = usedRange.RowsUsed().ToList();
         var headers = rows[0].Cells()
@@ -62,7 +63,13 @@ public static class ExcelSheetReader
                 ?.Style.NumberFormat.Format)
             .ToList();
 
-        return new ImportedSheet(sheet.Name, headers, dataRows, columnNumberFormats);
+        var formulas = dataRowCells
+            .Select(cells => (IReadOnlyList<string?>)cells
+                .Select(cell => cell.HasFormula ? cell.FormulaA1 : null)
+                .ToList())
+            .ToList();
+
+        return new ImportedSheet(sheet.Name, headers, dataRows, columnNumberFormats, formulas);
     }
 
     private static object? ReadCellValue(IXLCell cell)

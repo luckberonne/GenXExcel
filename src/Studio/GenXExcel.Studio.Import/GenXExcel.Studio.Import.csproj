@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\GenXExcel.Shared.Definition\GenXExcel.Shared.Definition.csproj" />
+    <ProjectReference Include="..\..\Shared\GenXExcel.Shared.FormulaEngine\GenXExcel.Shared.FormulaEngine.csproj" />
   </ItemGroup>
 
 </Project>

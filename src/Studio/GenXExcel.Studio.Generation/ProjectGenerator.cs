@@ -36,6 +36,12 @@ public static class ProjectGenerator
             ["Infrastructure/ErrorReporting.cs"] = ReadStatic("static.ErrorReporting.cs"),
             ["Presentation/ErrorDialog.axaml"] = ReadStatic("static.ErrorDialog.axaml"),
             ["Presentation/ErrorDialog.axaml.cs"] = ReadStatic("static.ErrorDialog.axaml.cs"),
+            ["Infrastructure/ExcelExportService.cs"] = ReadStatic("static.ExcelExportService.cs"),
+
+            ["Infrastructure/FormulaEngine/CellAddress.cs"] = ReadStatic("static.FormulaEngine.CellAddress.cs"),
+            ["Infrastructure/FormulaEngine/UnsupportedFormulaException.cs"] = ReadStatic("static.FormulaEngine.UnsupportedFormulaException.cs"),
+            ["Infrastructure/FormulaEngine/FormulaEvaluator.cs"] = ReadStatic("static.FormulaEngine.FormulaEvaluator.cs"),
+            ["Infrastructure/FormulaEngine/FormulaFunctions.cs"] = ReadStatic("static.FormulaEngine.FormulaFunctions.cs"),
         };
 
         foreach (var table in tables)

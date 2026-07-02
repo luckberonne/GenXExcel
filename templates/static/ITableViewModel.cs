@@ -8,4 +8,6 @@ public interface ITableViewModel
 {
     event Action<string>? ErrorOccurred;
     IReadOnlyList<AuditEntry> GetAuditTrail();
+    string TableDisplayName { get; }
+    IReadOnlyList<object> GetExportableItems();
 }

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\GenXExcel.Shared.Definition\GenXExcel.Shared.Definition.csproj" />
+    <ProjectReference Include="..\..\Shared\GenXExcel.Shared.FormulaEngine\GenXExcel.Shared.FormulaEngine.csproj" />
   </ItemGroup>
 
   <!-- Las plantillas viven en /templates (raíz del repo) para que sean fáciles de editar
@@ -42,6 +43,15 @@
     <EmbeddedResource Include="..\..\..\templates\static\ErrorReporting.cs" LogicalName="static.ErrorReporting.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\ErrorDialog.axaml" LogicalName="static.ErrorDialog.axaml" />
     <EmbeddedResource Include="..\..\..\templates\static\ErrorDialog.axaml.cs" LogicalName="static.ErrorDialog.axaml.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\ExcelExportService.cs" LogicalName="static.ExcelExportService.cs" />
+
+    <!-- Los mismos .cs del motor de fórmulas (GenXExcel.Shared.FormulaEngine), copiados tal
+         cual a cada app generada: es standalone/exportable, no puede depender de un
+         ProjectReference a este repo. Única fuente de verdad, sin duplicar a mano. -->
+    <EmbeddedResource Include="..\..\Shared\GenXExcel.Shared.FormulaEngine\CellAddress.cs" LogicalName="static.FormulaEngine.CellAddress.cs" />
+    <EmbeddedResource Include="..\..\Shared\GenXExcel.Shared.FormulaEngine\UnsupportedFormulaException.cs" LogicalName="static.FormulaEngine.UnsupportedFormulaException.cs" />
+    <EmbeddedResource Include="..\..\Shared\GenXExcel.Shared.FormulaEngine\FormulaEvaluator.cs" LogicalName="static.FormulaEngine.FormulaEvaluator.cs" />
+    <EmbeddedResource Include="..\..\Shared\GenXExcel.Shared.FormulaEngine\FormulaFunctions.cs" LogicalName="static.FormulaEngine.FormulaFunctions.cs" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,11 @@
 using GenXExcel.Shared.Definition;
+using GenXExcel.Shared.FormulaEngine;
 
 namespace GenXExcel.Studio.Generation;
+
+/// <summary>Una referencia de celda dentro de una plantilla de fórmula ("A2") ya resuelta
+/// a la propiedad C# de la misma fila que representa ("Cantidad").</summary>
+public sealed record GeneratedFormulaReference(string CellReference, string PropertyName);
 
 public sealed record GeneratedColumn(
     string PropertyName,
@@ -9,9 +14,12 @@ public sealed record GeneratedColumn(
     string SqliteType,
     string? ReferencedClassName = null,
     string? ReferencedTableName = null,
-    string? ReferencedDisplayProperty = null)
+    string? ReferencedDisplayProperty = null,
+    string? FormulaTemplate = null,
+    IReadOnlyList<GeneratedFormulaReference>? FormulaReferences = null)
 {
     public bool IsForeignKey => ReferencedTableName is not null;
+    public bool IsFormula => FormulaTemplate is not null;
 }
 
 /// <summary>Otra tabla que tiene una FK apuntando a esta (para el guard de borrado).</summary>
@@ -26,9 +34,16 @@ public sealed record GeneratedTable(
     /// <summary>Columna que se muestra en los dropdowns de RelationSelect de otras tablas.</summary>
     public string DisplayProperty => Columns.FirstOrDefault(c => c.ClrType == "string")?.PropertyName ?? "Id";
 
+    /// <summary>Hay al menos una columna calculada: la app generada necesita el motor de fórmulas.</summary>
+    public bool HasFormulas => Columns.Any(c => c.IsFormula);
+
     public static IReadOnlyList<GeneratedTable> FromAppDefinition(
-        IReadOnlyList<TableDefinition> tables, IReadOnlyList<RelationDefinition> relations)
+        IReadOnlyList<TableDefinition> tables,
+        IReadOnlyList<RelationDefinition> relations,
+        IReadOnlyList<FormulaRule>? formulaRules = null)
     {
+        formulaRules ??= [];
+
         var sanitized = tables.ToDictionary(
             t => t.Name,
             t => (ClassName: Identifiers.ToPascalCaseIdentifier(t.Name), TableName: Identifiers.ToSqlIdentifier(t.Name)));
@@ -43,7 +58,15 @@ public sealed record GeneratedTable(
 
         foreach (var table in tables)
         {
-            var columns = table.Columns.Select(col => BuildColumn(table, col, relations, sanitized, displayPropertyByTable)).ToList();
+            // nombres de propiedad de TODAS las columnas de esta tabla, en orden -- necesario
+            // para resolver a qué propiedad apunta cada referencia de celda de una fórmula
+            // (columna A = table.Columns[0], columna B = table.Columns[1], etc.)
+            var propertyNamesInOrder = table.Columns.Select(c => Identifiers.ToPascalCaseIdentifier(c.Name)).ToList();
+            var tableFormulaRules = formulaRules.Where(r => r.TableName == table.Name).ToList();
+
+            var columns = table.Columns
+                .Select(col => BuildColumn(table, col, relations, sanitized, displayPropertyByTable, tableFormulaRules, propertyNamesInOrder))
+                .ToList();
 
             ThrowIfDuplicates(columns.Select(c => c.PropertyName), table.Name, "propiedad C#");
             ThrowIfDuplicates(columns.Select(c => c.ColumnName), table.Name, "columna SQL");
@@ -68,20 +91,36 @@ public sealed record GeneratedTable(
         ColumnDefinition col,
         IReadOnlyList<RelationDefinition> relations,
         Dictionary<string, (string ClassName, string TableName)> sanitized,
-        Dictionary<string, string> displayPropertyByTable)
+        Dictionary<string, string> displayPropertyByTable,
+        IReadOnlyList<FormulaRule> tableFormulaRules,
+        IReadOnlyList<string> propertyNamesInOrder)
     {
         var propertyName = Identifiers.ToPascalCaseIdentifier(col.Name);
         var columnName = Identifiers.ToSqlIdentifier(col.Name);
         var clrType = ClrTypeFor(col.Type);
         var sqliteType = SqliteTypeFor(col.Type);
 
+        var formulaRule = tableFormulaRules.FirstOrDefault(r => r.ColumnName == col.Name);
+        string? formulaTemplate = null;
+        IReadOnlyList<GeneratedFormulaReference>? formulaReferences = null;
+        if (formulaRule is not null)
+        {
+            formulaTemplate = formulaRule.FormulaTemplate;
+            formulaReferences = FormulaReferences.ExtractCellReferences(formulaRule.FormulaTemplate)
+                .Distinct()
+                .Select(cellRef => new GeneratedFormulaReference(cellRef, propertyNamesInOrder[CellAddress.Parse(cellRef).Column - 1]))
+                .ToList();
+        }
+
         var relation = relations.FirstOrDefault(r => r.FromTable == table.Name && r.FromColumn == col.Name);
         if (relation is null || !sanitized.TryGetValue(relation.ToTable, out var target))
-            return new GeneratedColumn(propertyName, columnName, clrType, sqliteType);
+            return new GeneratedColumn(propertyName, columnName, clrType, sqliteType,
+                FormulaTemplate: formulaTemplate, FormulaReferences: formulaReferences);
 
         return new GeneratedColumn(
             propertyName, columnName, clrType, sqliteType,
-            target.ClassName, target.TableName, displayPropertyByTable[relation.ToTable]);
+            target.ClassName, target.TableName, displayPropertyByTable[relation.ToTable],
+            formulaTemplate, formulaReferences);
     }
 
     private static void ThrowIfDuplicates(IEnumerable<string> names, string tableName, string kind)

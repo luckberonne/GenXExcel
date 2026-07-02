@@ -34,7 +34,9 @@
 {{for col in table.Columns}}
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <TextBlock Text="{{col.PropertyName}}:" Width="140" VerticalAlignment="Center" />
-{{if col.IsForeignKey}}
+{{if col.IsFormula}}
+                    <TextBlock Text="(se calcula solo al guardar)" FontStyle="Italic" Opacity="0.6" VerticalAlignment="Center" />
+{{else if col.IsForeignKey}}
                     <ComboBox ItemsSource="{Binding {{col.PropertyName}}Options}"
                               SelectedItem="{Binding Draft{{col.PropertyName}}Selection}" Width="300">
                         <ComboBox.ItemTemplate>
@@ -79,6 +81,12 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <materialIcons:MaterialIcon Kind="Broom" Width="18" Height="18" />
                             <TextBlock Text="Limpiar" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Flat" Click="OnExportClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="FileExcel" Width="18" Height="18" />
+                            <TextBlock Text="Exportar a Excel" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

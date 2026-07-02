@@ -29,6 +29,10 @@ public class AppDefinitionSerializationTests
             Relations: new List<RelationDefinition>
             {
                 new("Pedidos", "ClienteId", "Clientes"),
+            },
+            FormulaRules: new List<FormulaRule>
+            {
+                new("Pedidos", "Total", "=C2*D2", new List<string> { "Cantidad", "PrecioUnitario" }),
             });
 
         var json = JsonSerializer.Serialize(original);

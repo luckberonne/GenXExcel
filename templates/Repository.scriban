@@ -1,5 +1,6 @@
 using Dapper;
 using GeneratedApp.Domain;
+using GenXExcel.Shared.FormulaEngine;
 using Microsoft.Data.Sqlite;
 
 namespace GeneratedApp.Infrastructure;
@@ -24,6 +25,9 @@ public sealed class {{table.ClassName}}Repository
 
     public long Insert({{table.ClassName}} item)
     {
+{{if table.HasFormulas}}
+        Recalculate(item);
+{{end}}
         using var connection = new SqliteConnection(Database.ConnectionString);
         const string sql = @"
             INSERT INTO {{table.TableName}} ({{for col in table.Columns}}{{col.ColumnName}}{{if !for.last}}, {{end}}{{end}})
@@ -36,6 +40,9 @@ public sealed class {{table.ClassName}}Repository
 
     public void Update({{table.ClassName}} item)
     {
+{{if table.HasFormulas}}
+        Recalculate(item);
+{{end}}
         using var connection = new SqliteConnection(Database.ConnectionString);
         const string sql = @"
             UPDATE {{table.TableName}} SET
@@ -71,4 +78,26 @@ public sealed class {{table.ClassName}}Repository
     }
 
     public IReadOnlyList<AuditEntry> GetAuditTrail(long id) => AuditService.GetTrail(TableNameForAudit, id);
+{{if table.HasFormulas}}
+
+    // Recalcula las columnas calculadas de la hoja original antes de guardar. El "cellRef"
+    // (p. ej. "A2") viene de la fórmula tal cual estaba en el Excel; acá se resuelve contra
+    // la propiedad de ESTA fila que ocupaba esa columna al importar, nunca otra fila.
+    private static void Recalculate({{table.ClassName}} item)
+    {
+{{for col in table.Columns}}
+{{if col.IsFormula}}
+        item.{{col.PropertyName}} = ({{col.ClrType}})FormulaEvaluator.Evaluate(
+            "{{col.FormulaTemplate}}",
+            cellRef => cellRef switch
+            {
+{{for ref in col.FormulaReferences}}
+                "{{ref.CellReference}}" => item.{{ref.PropertyName}},
+{{end}}
+                _ => throw new UnsupportedFormulaException($"Referencia no reconocida: {cellRef}"),
+            })!;
+{{end}}
+{{end}}
+    }
+{{end}}
 }

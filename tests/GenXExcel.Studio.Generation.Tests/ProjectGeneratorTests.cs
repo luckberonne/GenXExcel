@@ -36,7 +36,7 @@ public class ProjectGeneratorTests
     {
         var files = ProjectGenerator.Render(SampleTables(), "MiApp");
 
-        Assert.Equal(27, files.Count);
+        Assert.Equal(32, files.Count);
         Assert.Contains("Domain/Clientes.cs", files.Keys);
         Assert.Contains("Domain/Pedidos.cs", files.Keys);
         Assert.Contains("Infrastructure/Database.cs", files.Keys);
@@ -155,5 +155,66 @@ public class ProjectGeneratorTests
         Assert.Contains("Command=\"{Binding NavigateToPedidosCommand}\"", shell);
         Assert.Contains("Text=\"Clientes\"", shell);
         Assert.Contains("Text=\"Pedidos\"", shell);
+    }
+
+    // Pedidos.Total = Cantidad * PrecioUnitario, tal como en el ejemplo del plan.
+    private static IReadOnlyList<GeneratedTable> TablesWithFormula()
+    {
+        var tableDefs = new List<TableDefinition>
+        {
+            new("Pedidos",
+            [
+                new("Cantidad", ColumnType.Number),
+                new("PrecioUnitario", ColumnType.Currency),
+                new("Total", ColumnType.Currency),
+            ]),
+        };
+        var formulaRules = new List<FormulaRule>
+        {
+            new("Pedidos", "Total", "=A2*B2", new List<string> { "Cantidad", "PrecioUnitario" }),
+        };
+
+        return GeneratedTable.FromAppDefinition(tableDefs, [], formulaRules);
+    }
+
+    [Fact]
+    public void Render_Repository_RecalculatesFormulaColumnBeforeInsertAndUpdate()
+    {
+        var files = ProjectGenerator.Render(TablesWithFormula(), "MiApp");
+        var repository = files["Infrastructure/PedidosRepository.cs"];
+
+        Assert.Contains("Recalculate(item);", repository);
+        Assert.Contains("item.Total = (double)FormulaEvaluator.Evaluate(", repository);
+        Assert.Contains("\"A2\" => item.Cantidad,", repository);
+        Assert.Contains("\"B2\" => item.PrecioUnitario,", repository);
+    }
+
+    [Fact]
+    public void Render_ViewModel_FormulaColumnHasNoDraftProperty()
+    {
+        var files = ProjectGenerator.Render(TablesWithFormula(), "MiApp");
+        var viewModel = files["Presentation/PedidosViewModel.cs"];
+
+        Assert.DoesNotContain("_draftTotal", viewModel);
+        Assert.Contains("_draftCantidad", viewModel);
+    }
+
+    [Fact]
+    public void Render_View_FormulaColumnShowsCalculatedNoteInsteadOfInput()
+    {
+        var files = ProjectGenerator.Render(TablesWithFormula(), "MiApp");
+        var view = files["Presentation/PedidosView.axaml"];
+
+        Assert.Contains("(se calcula solo al guardar)", view);
+        Assert.DoesNotContain("DraftTotal}", view);
+    }
+
+    [Fact]
+    public void Render_TableWithoutFormulas_HasNoRecalculateMethod()
+    {
+        var files = ProjectGenerator.Render(SampleTables(), "MiApp");
+        var repository = files["Infrastructure/ClientesRepository.cs"];
+
+        Assert.DoesNotContain("Recalculate", repository);
     }
 }

@@ -53,6 +53,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<RelationProposal> RelationProposals { get; } = new();
 
     private IReadOnlyList<TableDefinition> _tableDefinitions = [];
+    private IReadOnlyList<FormulaRule> _formulaRules = [];
 
     public void LoadExcel(string filePath)
     {
@@ -75,12 +76,33 @@ public partial class MainWindowViewModel : ViewModelBase
             foreach (var relation in RelationDetector.Detect(tableDefinitions))
                 RelationProposals.Add(new RelationProposal(relation));
 
+            // Degradación visible: toda columna con fórmula en el Excel original que NO
+            // termina en una FormulaRule (referencia cruzada de fila, función fuera de la
+            // lista soportada, fórmula inconsistente entre filas) queda como campo editable
+            // normal con el último valor importado -- nunca un cálculo silenciosamente mal.
+            var formulaRules = new List<FormulaRule>();
+            var columnsWithAnyFormula = 0;
+            foreach (var sheet in sheets)
+            {
+                formulaRules.AddRange(FormulaExtractor.Extract(sheet));
+                columnsWithAnyFormula += sheet.Headers
+                    .Where((_, colIndex) => sheet.Formulas.Any(row => row[colIndex] is not null))
+                    .Count();
+            }
+            _formulaRules = formulaRules;
+            var unsupportedFormulaColumns = columnsWithAnyFormula - formulaRules.Count;
+
             CanGenerate = Tables.Count > 0;
-            StatusMessage = $"{Tables.Count} hoja(s) detectada(s), {RelationProposals.Count} relación(es) propuesta(s).";
+            StatusMessage = $"{Tables.Count} hoja(s) detectada(s), {RelationProposals.Count} relación(es) propuesta(s), " +
+                $"{formulaRules.Count} fórmula(s) migrada(s)" +
+                (unsupportedFormulaColumns > 0
+                    ? $", {unsupportedFormulaColumns} no soportada(s) (quedan como valor fijo editable)."
+                    : ".");
         }
         catch (Exception ex)
         {
             _tableDefinitions = [];
+            _formulaRules = [];
             CanGenerate = false;
             StatusMessage = $"No se pudo leer el Excel: {ex.Message}";
         }
@@ -108,7 +130,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 .Where(r => r.IsAccepted)
                 .Select(r => r.ToDefinition())
                 .ToList();
-            var tables = GeneratedTable.FromAppDefinition(_tableDefinitions, confirmedRelations);
+            var tables = GeneratedTable.FromAppDefinition(_tableDefinitions, confirmedRelations, _formulaRules);
 
             var appName = ExcelFilePath is null ? "MiApp" : Path.GetFileNameWithoutExtension(ExcelFilePath);
             var files = ProjectGenerator.Render(tables, appName);

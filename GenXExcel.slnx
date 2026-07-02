@@ -2,6 +2,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/GenXExcel.Shared.Definition/GenXExcel.Shared.Definition.csproj" />
+    <Project Path="src/Shared/GenXExcel.Shared.FormulaEngine/GenXExcel.Shared.FormulaEngine.csproj" />
   </Folder>
   <Folder Name="/src/Studio/">
     <Project Path="src/Studio/GenXExcel.Studio.App/GenXExcel.Studio.App.csproj" />
@@ -10,6 +11,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GenXExcel.Shared.Definition.Tests/GenXExcel.Shared.Definition.Tests.csproj" />
+    <Project Path="tests/GenXExcel.Shared.FormulaEngine.Tests/GenXExcel.Shared.FormulaEngine.Tests.csproj" />
     <Project Path="tests/GenXExcel.Studio.App.Tests/GenXExcel.Studio.App.Tests.csproj" />
     <Project Path="tests/GenXExcel.Studio.Generation.Tests/GenXExcel.Studio.Generation.Tests.csproj" />
     <Project Path="tests/GenXExcel.Studio.Import.Tests/GenXExcel.Studio.Import.Tests.csproj" />
