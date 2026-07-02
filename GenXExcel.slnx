@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/GenXExcel.Shared.Definition/GenXExcel.Shared.Definition.csproj" />
+  </Folder>
+  <Folder Name="/src/Studio/">
+    <Project Path="src/Studio/GenXExcel.Studio.App/GenXExcel.Studio.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GenXExcel.Shared.Definition.Tests/GenXExcel.Shared.Definition.Tests.csproj" />
+  </Folder>
+</Solution>
