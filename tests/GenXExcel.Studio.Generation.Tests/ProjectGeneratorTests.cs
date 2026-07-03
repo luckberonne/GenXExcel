@@ -36,7 +36,7 @@ public class ProjectGeneratorTests
     {
         var files = ProjectGenerator.Render(SampleTables(), "MiApp");
 
-        Assert.Equal(32, files.Count);
+        Assert.Equal(33, files.Count);
         Assert.Contains("Domain/Clientes.cs", files.Keys);
         Assert.Contains("Domain/Pedidos.cs", files.Keys);
         Assert.Contains("Infrastructure/Database.cs", files.Keys);

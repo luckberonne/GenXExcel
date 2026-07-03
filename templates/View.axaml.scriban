@@ -6,30 +6,44 @@
         x:Class="GeneratedApp.Presentation.{{table.ClassName}}View">
     <!-- ponytail: formulario con TextBox/CheckBox genéricos, sin DatePicker para columnas
          de fecha (conversión DateTime<->string vía el binding classic de Avalonia); la
-         grilla muestra el Id crudo de las columnas FK, no el texto del registro relacionado.
-         Subir a controles por tipo y join visual cuando el wizard de pantallas (Iteración 5) lo pida. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16" RowSpacing="12">
-        <TextBlock Grid.Row="0" Text="{{table.ClassName}}" FontSize="20" FontWeight="Bold" />
+         grilla muestra el Id crudo de las columnas FK, no el texto del registro relacionado
+         (salvo booleanas, que sí tienen badge). Subir a controles por tipo y join visual
+         cuando el wizard de pantallas (Iteración 5) lo pida. -->
+    <Grid RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="12">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="{{table.ClassName}}" FontSize="22" FontWeight="Bold" />
+                <TextBlock Text="{Binding Items.Count, StringFormat=({0})}" FontSize="22" Opacity="0.5" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="Flat" Command="{Binding ToggleTrashCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon Kind="Delete" Width="18" Height="18" />
+                        <TextBlock Text="{Binding IsShowingTrash, Converter={x:Static vm:TrashLabelConverter.Instance}}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Flat" Click="OnExportClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon Kind="FileExcel" Width="18" Height="18" />
+                        <TextBlock Text="Exportar a Excel" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding ToggleFormCommand}">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsFormVisible}">
+                            <materialIcons:MaterialIcon Kind="Plus" Width="18" Height="18" />
+                            <TextBlock Text="Nuevo {{table.ClassName}}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFormVisible}">
+                            <materialIcons:MaterialIcon Kind="Close" Width="18" Height="18" />
+                            <TextBlock Text="Cancelar" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </StackPanel>
+        </Grid>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-            <Button Classes="Flat" Command="{Binding ToggleTrashCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <materialIcons:MaterialIcon Kind="Delete" Width="18" Height="18" />
-                    <TextBlock Text="{Binding IsShowingTrash, Converter={x:Static vm:TrashLabelConverter.Instance}}" />
-                </StackPanel>
-            </Button>
-        </StackPanel>
-
-        <DataGrid Grid.Row="2" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                  AutoGenerateColumns="False" IsReadOnly="True">
-            <DataGrid.Columns>
-{{for col in table.Columns}}
-                <DataGridTextColumn Header="{{col.PropertyName}}" Binding="{Binding {{col.PropertyName}}}" />
-{{end}}
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <materialControls:Card Grid.Row="3">
+        <materialControls:Card Grid.Row="1" IsVisible="{Binding IsFormVisible}">
             <StackPanel Spacing="10" Margin="4">
 {{for col in table.Columns}}
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -77,20 +91,31 @@
                             <TextBlock Text="Ver auditoría" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="Flat" Command="{Binding ClearDraftCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <materialIcons:MaterialIcon Kind="Broom" Width="18" Height="18" />
-                            <TextBlock Text="Limpiar" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="Flat" Click="OnExportClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <materialIcons:MaterialIcon Kind="FileExcel" Width="18" Height="18" />
-                            <TextBlock Text="Exportar a Excel" />
-                        </StackPanel>
-                    </Button>
                 </StackPanel>
             </StackPanel>
         </materialControls:Card>
+
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                  AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+{{for col in table.Columns}}
+{{if col.ClrType == "bool"}}
+                <DataGridTemplateColumn Header="{{col.PropertyName}}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding {{col.PropertyName}}, Converter={x:Static vm:BoolPillBackgroundConverter.Instance}}"
+                                    CornerRadius="10" Padding="10,3" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding {{col.PropertyName}}, Converter={x:Static vm:BoolPillTextConverter.Instance}}"
+                                           Foreground="White" FontSize="12" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+{{else}}
+                <DataGridTextColumn Header="{{col.PropertyName}}" Binding="{Binding {{col.PropertyName}}}" />
+{{end}}
+{{end}}
+            </DataGrid.Columns>
+        </DataGrid>
     </Grid>
 </UserControl>

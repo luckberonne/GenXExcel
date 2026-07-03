@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using GenXExcel.Studio.App.ViewModels;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace GenXExcel.Studio.App.Tests;
@@ -67,6 +68,29 @@ public class MainWindowViewModelTests : IDisposable
         var repositorySource = File.ReadAllText(Path.Combine(_outputDir, "Infrastructure", "PedidosRepository.cs"));
         Assert.Contains("Recalculate(item);", repositorySource);
         Assert.Contains("item.Total = (double)FormulaEvaluator.Evaluate(", repositorySource);
+
+        // Los datos originales del Excel quedaron sembrados en la base, no solo el esquema.
+        var dbPath = Directory.GetFiles(_outputDir, "app.db", SearchOption.AllDirectories).Single();
+        using var connection = new SqliteConnection($"Data Source={dbPath}");
+        connection.Open();
+
+        using (var clientesCmd = connection.CreateCommand())
+        {
+            clientesCmd.CommandText = "SELECT Nombre, SaldoPendiente FROM Clientes";
+            using var reader = clientesCmd.ExecuteReader();
+            Assert.True(reader.Read());
+            Assert.Equal("Ana", reader.GetString(0));
+            Assert.Equal(150.5, reader.GetDouble(1));
+        }
+
+        using (var pedidosCmd = connection.CreateCommand())
+        {
+            pedidosCmd.CommandText = "SELECT ClienteId, Total FROM Pedidos";
+            using var reader = pedidosCmd.ExecuteReader();
+            Assert.True(reader.Read());
+            Assert.Equal(1.0, reader.GetDouble(0)); // remapeado a la Id real de "Ana" (la única fila)
+            Assert.Equal(50.0, reader.GetDouble(1)); // recalculado: Cantidad(5) * PrecioUnitario(10)
+        }
     }
 
     public void Dispose()

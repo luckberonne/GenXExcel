@@ -1,15 +1,26 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <!-- Forma explícita (no "Project Sdk=..." corta) a propósito: ImportDirectoryBuildProps
+       necesita fijarse ANTES de que se importe Sdk.props, que es donde MSBuild busca
+       Directory.Build.props hacia arriba en el árbol de carpetas. Con la forma corta,
+       esa búsqueda ya pasó antes de que el PropertyGroup de este archivo llegue a
+       evaluarse; se probó en la Iteración 4 y el flag no tenía ningún efecto ahí, aunque
+       getProperty lo mostrara en "false". Este proyecto es standalone y exportable: no
+       debe heredar Directory.Build.props/targets de ningún repo que lo contenga (el del
+       Studio durante desarrollo, ya que generated-output/ vive dentro del repo; o el del
+       configurador si lo versiona aparte). Sin esto, el TreatWarningsAsErrors del Studio
+       se cuela y rompe el build con cualquier warning real. -->
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Este proyecto es standalone y exportable: no debe heredar Directory.Build.props/targets
-         de ningún repo que lo contenga (el del Studio durante desarrollo, o el del configurador
-         si lo versiona aparte). Sin esto, un TreatWarningsAsErrors ajeno podría romper su build. -->
-    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
-    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
     <!-- ponytail: bindings clásicos (reflection), no compilados, para tolerar nombres de
          propiedad derivados de encabezados de Excel sin fricción de x:DataType en XAML. -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
@@ -31,4 +42,5 @@
     <PackageReference Include="ClosedXML" Version="0.105.0" />
   </ItemGroup>
 
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

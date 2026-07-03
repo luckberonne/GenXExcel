@@ -31,6 +31,7 @@ public static class ProjectGenerator
             ["Infrastructure/BackupService.cs"] = ReadStatic("static.BackupService.cs"),
             ["Infrastructure/AuditService.cs"] = ReadStatic("static.AuditService.cs"),
             ["Presentation/TrashLabelConverter.cs"] = ReadStatic("static.TrashLabelConverter.cs"),
+            ["Presentation/BoolPillConverters.cs"] = ReadStatic("static.BoolPillConverters.cs"),
             ["Presentation/AuditWindow.axaml"] = ReadStatic("static.AuditWindow.axaml"),
             ["Presentation/AuditWindow.axaml.cs"] = ReadStatic("static.AuditWindow.axaml.cs"),
             ["Infrastructure/ErrorReporting.cs"] = ReadStatic("static.ErrorReporting.cs"),

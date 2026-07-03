@@ -3,21 +3,24 @@
         xmlns:materialIcons="using:Material.Icons.Avalonia"
         x:Class="GeneratedApp.Presentation.MainWindow"
         Title="{{appName}}"
-        Width="1100" Height="700">
-    <Grid ColumnDefinitions="220,*">
-        <Border Grid.Column="0" Margin="8" Padding="8">
-            <StackPanel Spacing="4">
+        Width="1200" Height="750">
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="#2952CC" Padding="16,10">
+            <Grid ColumnDefinitions="Auto,*">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <materialIcons:MaterialIcon Kind="TableLarge" Width="26" Height="26" Foreground="White" />
+                    <TextBlock Text="{{appName}}" FontSize="18" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
 {{for table in tables}}
-                <Button Classes="Flat" Command="{Binding NavigateTo{{table.ClassName}}Command}"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <materialIcons:MaterialIcon Kind="Table" Width="18" Height="18" />
-                        <TextBlock Text="{{table.ClassName}}" />
-                    </StackPanel>
-                </Button>
+                    <Button Command="{Binding NavigateTo{{table.ClassName}}Command}"
+                            Background="Transparent" BorderThickness="0" Padding="12,6">
+                        <TextBlock Text="{{table.ClassName}}" Foreground="White" FontWeight="SemiBold" />
+                    </Button>
 {{end}}
-            </StackPanel>
+                </StackPanel>
+            </Grid>
         </Border>
-        <ContentControl Grid.Column="1" Content="{Binding CurrentView}" Margin="8" />
+        <ContentControl Grid.Row="1" Content="{Binding CurrentView}" Margin="16" />
     </Grid>
 </Window>

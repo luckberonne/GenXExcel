@@ -38,6 +38,7 @@
     <EmbeddedResource Include="..\..\..\templates\static\BackupService.cs" LogicalName="static.BackupService.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\AuditService.cs" LogicalName="static.AuditService.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\TrashLabelConverter.cs" LogicalName="static.TrashLabelConverter.cs" />
+    <EmbeddedResource Include="..\..\..\templates\static\BoolPillConverters.cs" LogicalName="static.BoolPillConverters.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\AuditWindow.axaml" LogicalName="static.AuditWindow.axaml" />
     <EmbeddedResource Include="..\..\..\templates\static\AuditWindow.axaml.cs" LogicalName="static.AuditWindow.axaml.cs" />
     <EmbeddedResource Include="..\..\..\templates\static\ErrorReporting.cs" LogicalName="static.ErrorReporting.cs" />

@@ -42,7 +42,7 @@ public partial class {{table.ClassName}}View : UserControl
         }
         catch (Exception ex)
         {
-            new ErrorDialog(ErrorReporting.FormatReport(ex)).ShowDialog(OwnerWindow());
+            await new ErrorDialog(ErrorReporting.FormatReport(ex)).ShowDialog(OwnerWindow());
         }
     }
 

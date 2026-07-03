@@ -28,6 +28,9 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
 
     [ObservableProperty]
     private bool _isShowingTrash;
+
+    [ObservableProperty]
+    private bool _isFormVisible;
 {{for col in table.Columns}}
 {{if col.IsFormula}}
 {{else if col.IsForeignKey}}
@@ -61,6 +64,7 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
     partial void OnSelectedItemChanged({{table.ClassName}}? value)
     {
         if (value is null) return;
+        IsFormVisible = true;
 {{for col in table.Columns}}
 {{if col.IsFormula}}
 {{else if col.IsForeignKey}}
@@ -141,9 +145,24 @@ public sealed partial class {{table.ClassName}}ViewModel : ObservableObject, ITa
     public IReadOnlyList<object> GetExportableItems() => Items.Cast<object>().ToList();
 
     [RelayCommand]
+    private void ToggleForm()
+    {
+        if (IsFormVisible)
+        {
+            ClearDraft();
+        }
+        else
+        {
+            SelectedItem = null;
+            IsFormVisible = true;
+        }
+    }
+
+    [RelayCommand]
     private void ClearDraft()
     {
         SelectedItem = null;
+        IsFormVisible = false;
 {{for col in table.Columns}}
 {{if col.IsFormula}}
 {{else if col.IsForeignKey}}

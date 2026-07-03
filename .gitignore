@@ -6,3 +6,4 @@ generated-output/
 *.db-wal
 .vs/
 *.user
+.claude/
